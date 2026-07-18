@@ -162,6 +162,74 @@ exports.main = async (event, context) => {
       console.log(`checkReminders: inserted batch ${i}/${remindersToAdd.length}`)
     }
 
+    // Auto-archive expired items if enabled
+    if (reminderSettings.autoArchiveExpired || reminderSettings.autoArchiveEmpty) {
+      const archivePageSize = 50
+      let archiveOffset = 0
+      const allItems = []
+      while (true) {
+        const res = await db.collection('items')
+          .where({ archived: false })
+          .skip(archiveOffset)
+          .limit(archivePageSize)
+          .get()
+        if (!res.data || res.data.length === 0) break
+        allItems.push(...res.data)
+        if (res.data.length < archivePageSize) break
+        archiveOffset += res.data.length
+      }
+
+      const archivedIds = []
+
+      for (const item of allItems) {
+        const batches = item.batches || []
+        const now = new Date()
+
+        // Check if all batches are expired
+        if (reminderSettings.autoArchiveExpired) {
+          const allExpired = batches.length > 0 && batches.every(batch => {
+            if (!batch.expiryDate) return false
+            return new Date(batch.expiryDate) < now
+          })
+          if (allExpired && batches.length > 0) {
+            archivedIds.push(item._id)
+            continue
+          }
+        }
+
+        // Check if total quantity is 0
+        if (reminderSettings.autoArchiveEmpty) {
+          const totalQty = batches.reduce((sum, b) => sum + (b.quantity || 0), 0)
+          if (totalQty === 0 && batches.length > 0) {
+            archivedIds.push(item._id)
+          }
+        }
+      }
+
+      // Archive items in batches
+      for (let i = 0; i < archivedIds.length; i += 50) {
+        const chunk = archivedIds.slice(i, i + 50)
+        for (const id of chunk) {
+          const item = allItems.find(it => it._id === id)
+          if (item) {
+            await db.collection('archives').add({
+              data: {
+                ...item,
+                originalId: id,
+                archiveTime: db.serverDate(),
+                createTime: db.serverDate()
+              }
+            })
+            await db.collection('items').doc(id).update({
+              data: { archived: true, updateTime: db.serverDate() }
+            })
+          }
+        }
+      }
+
+      console.log(`checkReminders: auto-archived ${archivedIds.length} items`)
+    }
+
     return {
       success: true,
       message: `提醒检查完成，新增 ${remindersToAdd.length} 条提醒`,

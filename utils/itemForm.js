@@ -1,14 +1,6 @@
 const { settingsApi } = require('./db')
 const { showToast } = require('./helpers')
-
-const CATEGORIES = [
-  { id: 'food', name: '食品', icon: '🍎' },
-  { id: 'cosmetic', name: '化妆品', icon: '💄' },
-  { id: 'medicine', name: '药品', icon: '💊' },
-  { id: 'daily', name: '日用品', icon: '🧴' },
-  { id: 'other', name: '其他', icon: '📦' },
-  { id: 'storedcard', name: '储值卡', icon: '💳' }
-]
+const { CATEGORIES } = require('./categories')
 
 const createEmptyForm = () => {
   // 获取今天的日期

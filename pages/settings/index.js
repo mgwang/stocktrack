@@ -194,6 +194,10 @@ Page({
     })
   },
 
+  onViewPrivacy: function () {
+    wx.navigateTo({ url: '/pages/privacy/index' })
+  },
+
   onClearData: async function () {
     const confirmed = await showModal('确认清空', '确定要清空所有数据吗？此操作不可恢复，请先导出备份。')
     if (!confirmed) return

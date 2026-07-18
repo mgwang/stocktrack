@@ -9,17 +9,13 @@ App({
       })
     }
 
+    const { CATEGORIES } = require('./utils/categories')
+
     this.globalData = {
       userInfo: null,
       currentSpaceId: null,
       currentSpaceName: '全部空间',
-      categories: [
-        { id: 'food', name: '食品', icon: '🍎' },
-        { id: 'cosmetic', name: '化妆品', icon: '💄' },
-        { id: 'medicine', name: '药品', icon: '💊' },
-        { id: 'daily', name: '日用品', icon: '🧴' },
-        { id: 'other', name: '其他', icon: '📦' }
-      ],
+      categories: CATEGORIES,
       reminderLevels: [
         { level: 50, label: '50%', color: '#FFC107' },
         { level: 25, label: '25%', color: '#FF9800' },

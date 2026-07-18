@@ -100,6 +100,10 @@ Page({
     })
   },
 
+  onCustomIconTap: function () {
+    // Focus is handled by the input field inside the cell
+  },
+
   onParentChange: function (e) {
     const index = e.detail.value
     const option = this.data.parentOptions[index]

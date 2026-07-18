@@ -1,4 +1,5 @@
 const { itemApi, spaceApi } = require('../../utils/db')
+const { CATEGORIES } = require('../../utils/categories')
 const { calculateRemainingPercentage, getExpiryStatus, getCategoryInfo, getItemExpiryStatus, analyzeBatchStats, getEarliestExpiryBatch } = require('../../utils/helpers')
 
 Page({
@@ -66,15 +67,7 @@ Page({
   },
 
   calculateCategoryStats: function (items) {
-    const categories = [
-      { id: 'food', name: '食品', icon: '🍎', color: '#FF5722' },
-      { id: 'cosmetic', name: '化妆品', icon: '💄', color: '#E91E63' },
-      { id: 'medicine', name: '药品', icon: '💊', color: '#2196F3' },
-      { id: 'daily', name: '日用品', icon: '🧴', color: '#00BCD4' },
-      { id: 'other', name: '其他', icon: '📦', color: '#9E9E9E' }
-    ]
-
-    const stats = categories.map(cat => {
+    const stats = CATEGORIES.map(cat => {
       const count = items.filter(item => item.category === cat.id).length
       const percentage = items.length > 0 ? Math.round((count / items.length) * 100) : 0
       return { ...cat, count, percentage }

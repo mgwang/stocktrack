@@ -1,5 +1,5 @@
 {
-  "envId": "cloud-1",
+  "envId": "YOUR_CLOUD_ENV_ID",
   "functionRoot": "./cloudfunctions",
   "functions": {
     "checkReminders": {

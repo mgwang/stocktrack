@@ -208,15 +208,10 @@ const getExpiryStatus = (expiryDate) => {
   return { status: 'normal', label: `${days}天后到期`, color: '#4CAF50', percentage: days }
 }
 
+const { getCategoryById } = require('./categories')
+
 const getCategoryInfo = (categoryId) => {
-  const categories = [
-    { id: 'food', name: '食品', icon: '🍎', color: '#FF5722' },
-    { id: 'cosmetic', name: '化妆品', icon: '💄', color: '#E91E63' },
-    { id: 'medicine', name: '药品', icon: '💊', color: '#2196F3' },
-    { id: 'daily', name: '日用品', icon: '🧴', color: '#00BCD4' },
-    { id: 'other', name: '其他', icon: '📦', color: '#9E9E9E' }
-  ]
-  return categories.find(c => c.id === categoryId) || categories[4]
+  return getCategoryById(categoryId)
 }
 
 const generateId = () => {

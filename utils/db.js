@@ -63,15 +63,14 @@ const spaceApi = {
 
 const itemApi = {
   getAll: async (spaceId = null) => {
-    let query = db.collection(COLLECTIONS.ITEMS).where({
-      archived: false
-    })
-    
+    const where = { archived: false }
     if (spaceId) {
-      query = query.where({ spaceId })
+      where.spaceId = spaceId
     }
-    
-    const res = await query.orderBy('updateTime', 'desc').get()
+    const res = await db.collection(COLLECTIONS.ITEMS)
+      .where(where)
+      .orderBy('updateTime', 'desc')
+      .get()
     return res.data
   },
 
@@ -328,6 +327,7 @@ const settingsApi = {
   },
 
   getDefault: () => ({
+    reminderEnabled: true,
     reminderLevel50: true,
     reminderLevel25: true,
     reminderLevel10: true,

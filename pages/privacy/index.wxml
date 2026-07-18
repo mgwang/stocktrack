@@ -1,0 +1,37 @@
+<view class="container">
+  <view class="card">
+    <view class="policy-content">
+      <text class="policy-title">隐私政策</text>
+      <text class="policy-date">生效日期：2026年1月1日</text>
+      
+      <text class="policy-section-title">一、信息收集</text>
+      <text class="policy-text">本小程序（储物簿）收集的信息仅用于以下目的：</text>
+      <text class="policy-text">1. 物品信息：您添加的物品名称、分类、数量、日期等，存储在微信云开发数据库中，仅您本人可访问。</text>
+      <text class="policy-text">2. 空间信息：您创建的空间名称和层级结构。</text>
+      <text class="policy-text">3. 设置信息：您的提醒偏好和自定义字段配置。</text>
+
+      <text class="policy-section-title">二、信息使用</text>
+      <text class="policy-text">我们不会将您的个人信息用于以下用途之外的任何目的：</text>
+      <text class="policy-text">1. 提供物品库存管理服务</text>
+      <text class="policy-text">2. 发送到期提醒通知</text>
+      <text class="policy-text">3. 改进产品功能和用户体验</text>
+
+      <text class="policy-section-title">三、信息存储与安全</text>
+      <text class="policy-text">1. 所有数据存储在微信云开发环境中，受微信安全体系保护。</text>
+      <text class="policy-text">2. 我们不会将您的数据传输到第三方服务器。</text>
+      <text class="policy-text">3. 您可以随时在设置页面导出或删除您的数据。</text>
+
+      <text class="policy-section-title">四、信息共享</text>
+      <text class="policy-text">我们不会与任何第三方共享您的个人信息。</text>
+
+      <text class="policy-section-title">五、未成年人保护</text>
+      <text class="policy-text">我们重视未成年人个人信息的保护。如您为未满18周岁的未成年人，请在法定监护人的陪同下阅读本政策。</text>
+
+      <text class="policy-section-title">六、政策更新</text>
+      <text class="policy-text">我们可能会不时更新本隐私政策。更新后的政策将在本页面发布。</text>
+
+      <text class="policy-section-title">七、联系我们</text>
+      <text class="policy-text">如您对本隐私政策有任何疑问，请通过小程序设置页面联系我们。</text>
+    </view>
+  </view>
+</view>

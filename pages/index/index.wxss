@@ -6,13 +6,6 @@
   box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);
 }
 
-.filter-row {
-  display: flex;
-  gap: 12rpx;
-  margin-bottom: 20rpx;
-  align-items: center;
-}
-
 .add-btn {
   width: 56rpx;
   height: 56rpx;
@@ -28,31 +21,6 @@
   font-size: 32rpx;
   color: #fff;
   font-weight: 600;
-}
-
-.filter-dropdown {
-  display: flex;
-  align-items: center;
-  padding: 8rpx 16rpx;
-  background: #f5f5f5;
-  border-radius: 12rpx;
-  gap: 8rpx;
-}
-
-.filter-label {
-  font-size: 26rpx;
-  color: #666;
-}
-
-.filter-count {
-  font-size: 24rpx;
-  color: #4CAF50;
-  font-weight: 600;
-}
-
-.filter-arrow {
-  font-size: 18rpx;
-  color: #999;
 }
 
 .filter-panel {
@@ -162,7 +130,7 @@
   background: #f5f5f5;
   border-radius: 12rpx;
   padding: 0 20rpx;
-  margin-bottom: 20rpx;
+  flex: 1;
 }
 
 .search-row {
@@ -170,10 +138,6 @@
   align-items: center;
   gap: 12rpx;
   margin-bottom: 20rpx;
-}
-
-.search-bar {
-  flex: 1;
 }
 
 .search-input {
@@ -186,39 +150,6 @@
 .search-icon {
   font-size: 32rpx;
   padding: 10rpx;
-}
-
-.filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
-  margin-bottom: 16rpx;
-}
-
-.filter-item {
-  padding: 10rpx 24rpx;
-  background: #f5f5f5;
-  border-radius: 20rpx;
-  font-size: 24rpx;
-  color: #666;
-}
-
-.filter-item.active {
-  background: #4CAF50;
-  color: #fff;
-}
-
-.sort-bar {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.sort-item {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  font-size: 24rpx;
-  color: #666;
 }
 
 .stats-row {
@@ -528,32 +459,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.counter {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-}
-
-.counter-btn {
-  width: 56rpx;
-  height: 56rpx;
-  background: #f5f5f5;
-  border-radius: 8rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32rpx;
-  color: #333;
-}
-
-.counter-value {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #4CAF50;
-  min-width: 64rpx;
-  text-align: center;
 }
 
 .item-meta {

@@ -1,4 +1,5 @@
 const { itemApi, spaceApi, reminderApi } = require('../../utils/db')
+const { CATEGORIES } = require('../../utils/categories')
 const { 
   formatDate, 
   formatDateTime, 
@@ -22,14 +23,7 @@ Page({
     currentSpaceName: '全部空间',
     spaceIndex: 0,
     keyword: '',
-    categories: [
-      { id: 'food', name: '食品', icon: '🍎' },
-      { id: 'cosmetic', name: '化妆品', icon: '💄' },
-      { id: 'medicine', name: '药品', icon: '💊' },
-      { id: 'daily', name: '日用品', icon: '🧴' },
-      { id: 'other', name: '其他', icon: '📦' },
-      { id: 'storedcard', name: '储值卡', icon: '💳' }
-    ],
+    categories: CATEGORIES,
     sortBy: 'expiry',
     sortOrder: 'asc',
     sortLabel: '到期日',
@@ -51,14 +45,7 @@ Page({
     selectedBrands: [],
     selectedUsers: [],
     spaceFilterOptions: [],
-    categoryFilterOptions: [
-      { id: 'food', name: '食品', icon: '🍎' },
-      { id: 'cosmetic', name: '化妆品', icon: '💄' },
-      { id: 'medicine', name: '药品', icon: '💊' },
-      { id: 'daily', name: '日用品', icon: '🧴' },
-      { id: 'other', name: '其他', icon: '📦' },
-      { id: 'storedcard', name: '储值卡', icon: '💳' }
-    ],
+    categoryFilterOptions: CATEGORIES,
     selectedTags: [],
     tagFilterOptions: [],
     brandFilterOptions: [],
@@ -407,6 +394,35 @@ Page({
     }
   },
 
+  onBatchDelete: async function () {
+    if (this.data.selectedIds.length === 0) {
+      showToast('请选择要删除的物品')
+      return
+    }
+    
+    const confirmed = await new Promise(resolve => {
+      wx.showModal({
+        title: '批量删除',
+        content: `确定要删除选中的 ${this.data.selectedIds.length} 件物品吗？此操作不可恢复。`,
+        success: res => resolve(res.confirm)
+      })
+    })
+    
+    if (!confirmed) return
+    
+    try {
+      for (const id of this.data.selectedIds) {
+        await itemApi.delete(id)
+      }
+      showToast('删除成功')
+      this.setData({ batchMode: false, selectedIds: [] })
+      this.loadItems()
+    } catch (e) {
+      console.error('批量删除失败', e)
+      showToast('删除失败，请重试')
+    }
+  },
+
   onViewReminderItem: function (e) {
     const id = e.currentTarget.dataset.id
     if (id) {
@@ -418,17 +434,14 @@ Page({
     if (e && typeof e.stopPropagation === 'function') {
       e.stopPropagation()
     }
-    console.log('onUpdateQuantity tapped', e)
     if (!this._updating) this._updating = {}
     const ds = (e && e.currentTarget && e.currentTarget.dataset) || (e && e.target && e.target.dataset) || {}
     const id = ds.id || ds._id || 'unknown'
     const change = parseInt(ds.change || ds.delta || 0)
     if (id === 'unknown') {
-      console.log('no dataset id on event:', ds)
       return
     }
     if (this._updating[id]) {
-      console.log('update in progress for', id)
       return
     }
 
