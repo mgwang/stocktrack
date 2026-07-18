@@ -1,0 +1,159 @@
+<view class="container">
+  <view class="header">
+    <text class="page-title">设置</text>
+  </view>
+
+  <view class="settings-card">
+    <view class="settings-section">
+      <text class="section-title">📢 提醒设置</text>
+      
+      <view class="settings-item">
+        <view class="item-info">
+          <text class="item-label">到期提醒</text>
+          <text class="item-desc">开启后，物品到期前会收到提醒</text>
+        </view>
+        <switch class="item-switch" checked="{{settings.reminderEnabled}}" bindchange="onReminderToggle" />
+      </view>
+
+      <view class="reminder-levels" wx:if="{{settings.reminderEnabled}}">
+        <text class="levels-title">提醒节点</text>
+        <view class="levels-grid">
+          <view wx:for="{{reminderLevels}}" wx:key="level" class="level-item {{settings['reminderLevel' + item.level] ? 'active' : ''}}" bindtap="onLevelToggle" data-level="{{item.level}}">
+            <text class="level-label">{{item.label}}</text>
+            <text class="level-desc">剩余{{item.level}}%</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="settings-item" wx:if="{{settings.reminderEnabled}}">
+        <view class="item-info">
+          <text class="item-label">提醒频率</text>
+        </view>
+        <picker mode="selector" range="{{frequencyOptions}}" value="{{frequencyIndex}}" bindchange="onFrequencyChange">
+          <view class="item-picker">
+            {{frequencyOptions[frequencyIndex] || '每天'}}
+            <text class="picker-arrow">▶</text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="settings-item" wx:if="{{settings.reminderEnabled}}">
+        <view class="item-info">
+          <text class="item-label">提醒时间</text>
+        </view>
+        <picker mode="time" value="{{settings.reminderTime}}" bindchange="onReminderTimeChange">
+          <view class="item-picker">
+            {{settings.reminderTime || '09:00'}}
+            <text class="picker-arrow">▶</text>
+          </view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="divider"></view>
+
+    <view class="settings-section">
+      <text class="section-title">📦 自动归档</text>
+      
+      <view class="settings-item">
+        <view class="item-info">
+          <text class="item-label">自动归档已过期物品</text>
+          <text class="item-desc">物品过期后自动移入归档</text>
+        </view>
+        <switch class="item-switch" checked="{{settings.autoArchiveExpired}}" bindchange="onAutoArchiveExpiredToggle" />
+      </view>
+
+      <view class="settings-item">
+        <view class="item-info">
+          <text class="item-label">自动归档已用完物品</text>
+          <text class="item-desc">物品数量为0时自动移入归档</text>
+        </view>
+        <switch class="item-switch" checked="{{settings.autoArchiveEmpty}}" bindchange="onAutoArchiveEmptyToggle" />
+      </view>
+    </view>
+
+    <view class="divider"></view>
+
+    <view class="settings-section">
+      <text class="section-title">🔧 自定义字段</text>
+      
+      <view class="settings-item">
+        <view class="item-info">
+          <text class="item-label">自定义字段1</text>
+          <text class="item-desc">物品登记时显示的自定义字段名称</text>
+        </view>
+      </view>
+      <input class="form-input mt-10" placeholder="如：品牌、规格" value="{{settings.customField1}}" bindinput="onCustomFieldInput" data-field="customField1" />
+
+      <view class="settings-item">
+        <view class="item-info">
+          <text class="item-label">自定义字段2</text>
+          <text class="item-desc">物品登记时显示的自定义字段名称</text>
+        </view>
+      </view>
+      <input class="form-input mt-10" placeholder="如：价格、购买渠道" value="{{settings.customField2}}" bindinput="onCustomFieldInput" data-field="customField2" />
+
+      <view class="settings-item">
+        <view class="item-info">
+          <text class="item-label">自定义字段3</text>
+          <text class="item-desc">物品登记时显示的自定义字段名称</text>
+        </view>
+      </view>
+      <input class="form-input mt-10" placeholder="如：保质期、批次号" value="{{settings.customField3}}" bindinput="onCustomFieldInput" data-field="customField3" />
+    </view>
+
+    <view class="divider"></view>
+
+    <view class="settings-section">
+      <text class="section-title">💾 数据管理</text>
+      
+      <view class="settings-item action" bindtap="onExportData">
+        <view class="item-info">
+          <text class="item-label">导出数据</text>
+          <text class="item-desc">导出所有数据为 JSON 文件</text>
+        </view>
+        <text class="action-arrow">▶</text>
+      </view>
+
+      <view class="settings-item action" bindtap="onImportData">
+        <view class="item-info">
+          <text class="item-label">导入数据</text>
+          <text class="item-desc">从 JSON 文件导入数据</text>
+        </view>
+        <text class="action-arrow">▶</text>
+      </view>
+
+      <view class="settings-item action danger" bindtap="onClearData">
+        <view class="item-info">
+          <text class="item-label">清空所有数据</text>
+          <text class="item-desc">删除所有物品和空间数据</text>
+        </view>
+        <text class="action-arrow">▶</text>
+      </view>
+    </view>
+
+    <view class="divider"></view>
+
+    <view class="settings-section">
+      <text class="section-title">ℹ️ 关于</text>
+      
+      <view class="settings-item">
+        <view class="item-info">
+          <text class="item-label">版本号</text>
+        </view>
+        <text class="item-value">1.0.0</text>
+      </view>
+
+      <view class="settings-item">
+        <view class="item-info">
+          <text class="item-label">开发团队</text>
+        </view>
+        <text class="item-value">储物簿</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="save-btn">
+    <view class="btn-primary" bindtap="onSave">保存设置</view>
+  </view>
+</view>

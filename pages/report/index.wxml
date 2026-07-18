@@ -1,0 +1,99 @@
+<view class="container">
+  <view class="header">
+    <text class="page-title">统计报表</text>
+  </view>
+
+  <view class="summary-section">
+    <view class="summary-card">
+      <view class="summary-item">
+        <text class="summary-value">{{summary.total}}</text>
+        <text class="summary-label">总物品</text>
+      </view>
+      <view class="summary-divider"></view>
+      <view class="summary-item">
+        <text class="summary-value warning">{{summary.expiring}}</text>
+        <text class="summary-label">即将到期</text>
+      </view>
+      <view class="summary-divider"></view>
+      <view class="summary-item">
+        <text class="summary-value danger">{{summary.expired}}</text>
+        <text class="summary-label">已过期</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="chart-section">
+    <view class="section-header">
+      <text class="section-title">分类统计</text>
+    </view>
+    <view class="category-chart">
+      <view wx:for="{{categoryStats}}" wx:key="category" class="chart-item">
+        <view class="chart-bar-wrap">
+          <view class="chart-bar" style="width: {{item.percentage}}%; background: {{item.color}}"></view>
+        </view>
+        <view class="chart-info">
+          <text class="chart-icon">{{item.icon}}</text>
+          <text class="chart-name">{{item.name}}</text>
+          <text class="chart-count">{{item.count}}件</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="chart-section">
+    <view class="section-header">
+      <text class="section-title">有效期分布</text>
+    </view>
+    <view class="expiry-distribution">
+      <view wx:for="{{expiryDistribution}}" wx:key="range" class="distribution-item">
+        <view class="distribution-bar-wrap">
+          <view class="distribution-bar {{item.colorClass}}" style="width: {{item.percentage}}%"></view>
+        </view>
+        <view class="distribution-info">
+          <text class="distribution-range">{{item.label}}</text>
+          <text class="distribution-count">{{item.count}}件 ({{item.percentage}}%)</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="chart-section">
+    <view class="section-header">
+      <text class="section-title">空间统计</text>
+    </view>
+    <view class="space-stats">
+      <view wx:for="{{spaceStats}}" wx:key="spaceId" class="space-stat-item">
+        <text class="space-icon">{{item.icon || item.name.charAt(0)}}</text>
+        <view class="space-info">
+          <text class="space-name">{{item.name}}</text>
+          <view class="space-bar-wrap">
+            <view class="space-bar" style="width: {{item.percentage}}%"></view>
+          </view>
+        </view>
+        <text class="space-count">{{item.count}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="chart-section">
+    <view class="section-header">
+      <text class="section-title">过期预警</text>
+    </view>
+    <view class="warning-list" wx:if="{{expiringItems.length > 0}}">
+      <view wx:for="{{expiringItems}}" wx:key="_id" class="warning-item" bindtap="onViewItem" data-id="{{item._id}}">
+        <text class="warning-icon">{{getCategoryInfo(item.category).icon}}</text>
+        <view class="warning-info">
+          <text class="warning-name">{{item.name}}</text>
+          <text class="warning-days">{{item.expiryStatus.label}}</text>
+        </view>
+        <view class="warning-progress">
+          <view class="warning-bar {{item.expiryStatus.status}}" style="width: {{item.remainingPercentage || 0}}%"></view>
+        </view>
+      </view>
+    </view>
+    <view class="empty-state" wx:else>
+      <text class="empty-icon">✅</text>
+      <text class="empty-text">暂无即将到期的物品</text>
+    </view>
+  </view>
+</view>

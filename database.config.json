@@ -1,0 +1,72 @@
+{
+  "collections": [
+    {
+      "name": "spaces",
+      "description": "空间管理集合",
+      "indexes": [
+        {
+          "name": "parentId",
+          "fields": ["parentId"]
+        },
+        {
+          "name": "createTime",
+          "fields": ["createTime"]
+        }
+      ]
+    },
+    {
+      "name": "items",
+      "description": "物品管理集合",
+      "indexes": [
+        {
+          "name": "spaceId",
+          "fields": ["spaceId"]
+        },
+        {
+          "name": "archived",
+          "fields": ["archived"]
+        },
+        {
+          "name": "expiryDate",
+          "fields": ["expiryDate"]
+        },
+        {
+          "name": "category",
+          "fields": ["category"]
+        }
+      ]
+    },
+    {
+      "name": "archives",
+      "description": "归档物品集合",
+      "indexes": [
+        {
+          "name": "archiveTime",
+          "fields": ["archiveTime"]
+        },
+        {
+          "name": "category",
+          "fields": ["category"]
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "description": "设置集合"
+    },
+    {
+      "name": "reminders",
+      "description": "提醒集合",
+      "indexes": [
+        {
+          "name": "read",
+          "fields": ["read"]
+        },
+        {
+          "name": "createTime",
+          "fields": ["createTime"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+<view class="container">
+  <view class="header">
+    <text class="page-title">空间管理</text>
+    <view class="add-btn" bindtap="onAddSpace">
+      <text class="add-icon">+</text>
+    </view>
+  </view>
+
+  <view class="search-bar">
+    <input class="search-input" placeholder="搜索空间名称" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" />
+    <text class="search-icon" bindtap="onSearch">🔍</text>
+  </view>
+
+  <view class="stats-row">
+    <view class="stat-card">
+      <view class="stat-icon">🏠</view>
+      <view class="stat-info">
+        <text class="stat-value">{{stats.total}}</text>
+        <text class="stat-label">空间总数</text>
+      </view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-icon">📦</view>
+      <view class="stat-info">
+        <text class="stat-value">{{stats.items}}</text>
+        <text class="stat-label">物品总数</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="space-list" wx:if="{{spaces.length > 0}}">
+    <view wx:for="{{spaces}}" wx:for-item="space" wx:key="_id" class="space-card {{space._id === currentSpaceId ? 'active' : ''}}" bindtap="onSpaceTap" data-id="{{space._id}}">
+      <view class="space-icon">{{space.icon || space.name.charAt(0)}}</view>
+      <view class="space-info">
+        <view class="space-header">
+          <text class="space-name">{{space.name}}</text>
+          <text class="space-level" wx:if="{{space.level > 0}}">L{{space.level}}</text>
+        </view>
+        <text class="space-parent" wx:if="{{space.parentName}}">📍 {{space.parentName}}</text>
+        <view class="space-meta">
+          <text class="space-items">{{space.itemCount || 0}} 件物品</text>
+          <text class="space-children" wx:if="{{space.childCount > 0}}">👶 {{space.childCount}} 个子空间</text>
+        </view>
+      </view>
+      <view class="space-actions">
+        <view class="action-btn" bindtap="onAddChild" data-id="{{space._id}}">
+          <text>+</text>
+        </view>
+        <view class="action-btn edit" bindtap="onEditSpace" data-id="{{space._id}}">
+          <text>✎</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:else>
+    <text class="empty-icon">📂</text>
+    <text class="empty-text">暂无空间</text>
+    <view class="btn-primary mt-20" bindtap="onAddSpace">创建空间</view>
+  </view>
+</view>

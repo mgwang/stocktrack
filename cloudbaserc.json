@@ -1,0 +1,22 @@
+{
+  "envId": "cloud-1",
+  "functionRoot": "./cloudfunctions",
+  "functions": {
+    "checkReminders": {
+      "name": "checkReminders",
+      "config": {
+        "envVariables": {},
+        "timeout": 5,
+        "memory": 256,
+        "runtime": "Nodejs16.13.2",
+        "installDependency": true
+      }
+    }
+  },
+  "framework": {
+    "name": "chuwupu",
+    "plugins": {}
+  },
+  "version": "2.0",
+  "$schema": "https://framework-1258016615.tcloudbaseapp.com/schema/latest/cloudbaserc.schema.json"
+}

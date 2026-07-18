@@ -1,0 +1,211 @@
+<view class="container">
+  <view class="header">
+    <view class="search-row">
+      <view class="search-bar">
+        <input class="search-input" placeholder="搜索物品名称" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" />
+        <text class="search-icon" bindtap="onSearch">🔍</text>
+      </view>
+      <view class="add-btn" bindtap="onAddItem">
+        <text class="add-icon">＋</text>
+      </view>
+    </view>
+
+    <view class="filter-panel" wx:if="{{showFilterPanel}}">
+      <view class="filter-section">
+        <text class="filter-section-title">空间</text>
+        <view class="filter-options">
+          <view wx:for="{{spaceFilterOptions}}" wx:key="id" bindtap="onToggleFilterOption" data-filter="space" data-value="{{item.id}}" class="filter-tag" style="background-color: {{selectedSpaces.indexOf(item.id) >= 0 ? '#4CAF50' : '#f5f5f5'}}; color: {{selectedSpaces.indexOf(item.id) >= 0 ? '#fff' : '#333'}};">
+            {{item.name}}
+          </view>
+        </view>
+      </view>
+      <view class="filter-section">
+        <text class="filter-section-title">分类</text>
+        <view class="filter-options">
+          <view wx:for="{{categoryFilterOptions}}" wx:key="id" bindtap="onToggleFilterOption" data-filter="category" data-value="{{item.id}}" class="filter-tag" style="background-color: {{selectedCategories.indexOf(item.id) >= 0 ? '#4CAF50' : '#f5f5f5'}}; color: {{selectedCategories.indexOf(item.id) >= 0 ? '#fff' : '#333'}};">
+            {{item.icon}} {{item.name}}
+          </view>
+        </view>
+      </view>
+      <view class="filter-section">
+        <text class="filter-section-title">品牌</text>
+        <view class="filter-options">
+          <view wx:for="{{brandFilterOptions}}" wx:key="*this" bindtap="onToggleFilterOption" data-filter="brand" data-value="{{item}}" class="filter-tag" style="background-color: {{selectedBrands.indexOf(item) >= 0 ? '#4CAF50' : '#f5f5f5'}}; color: {{selectedBrands.indexOf(item) >= 0 ? '#fff' : '#333'}};">
+            {{item}}
+          </view>
+        </view>
+      </view>
+      <view class="filter-section">
+        <text class="filter-section-title">标签</text>
+        <view class="filter-options">
+          <view wx:for="{{tagFilterOptions}}" wx:key="*this" bindtap="onToggleFilterOption" data-filter="tag" data-value="{{item}}" class="filter-tag" style="background-color: {{selectedTags.indexOf(item) >= 0 ? '#4CAF50' : '#f5f5f5'}}; color: {{selectedTags.indexOf(item) >= 0 ? '#fff' : '#333'}};">
+            {{item}}
+          </view>
+        </view>
+      </view>
+      <view class="filter-section">
+        <text class="filter-section-title">用户</text>
+        <view class="filter-options">
+          <view wx:for="{{userFilterOptions}}" wx:key="*this" bindtap="onToggleFilterOption" data-filter="user" data-value="{{item}}" class="filter-tag" style="background-color: {{selectedUsers.indexOf(item) >= 0 ? '#4CAF50' : '#f5f5f5'}}; color: {{selectedUsers.indexOf(item) >= 0 ? '#fff' : '#333'}};">
+            {{item}}
+          </view>
+        </view>
+      </view>
+      <view class="filter-actions">
+        <view class="btn-clear" bindtap="onClearFilter">清除</view>
+        <view class="btn-apply" bindtap="onApplyFilter">应用</view>
+      </view>
+    </view>
+
+    <view class="sort-panel" wx:if="{{showSortPanel}}">
+      <view class="sort-option {{sortBy === 'expiry' ? 'active' : ''}}" bindtap="onSortBy" data-sort="expiry">
+        <text class="sort-option-label">到期日</text>
+        <text wx:if="{{sortBy === 'expiry'}}" class="sort-option-arrow">{{sortOrder === 'asc' ? '↑' : '↓'}}</text>
+      </view>
+      <view class="sort-option {{sortBy === 'purchase' ? 'active' : ''}}" bindtap="onSortBy" data-sort="purchase">
+        <text class="sort-option-label">购买日期</text>
+        <text wx:if="{{sortBy === 'purchase'}}" class="sort-option-arrow">{{sortOrder === 'asc' ? '↑' : '↓'}}</text>
+      </view>
+      <view class="sort-option {{sortBy === 'production' ? 'active' : ''}}" bindtap="onSortBy" data-sort="production">
+        <text class="sort-option-label">生产日期</text>
+        <text wx:if="{{sortBy === 'production'}}" class="sort-option-arrow">{{sortOrder === 'asc' ? '↑' : '↓'}}</text>
+      </view>
+      <view class="sort-option {{sortBy === 'price' ? 'active' : ''}}" bindtap="onSortBy" data-sort="price">
+        <text class="sort-option-label">价格</text>
+        <text wx:if="{{sortBy === 'price'}}" class="sort-option-arrow">{{sortOrder === 'asc' ? '↑' : '↓'}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{showFilterPanel}}" class="modal-backdrop" bindtap="onToggleFilterPanel"></view>
+
+  <view class="stats-row">
+    <view class="stat-card {{expiryFilter === 'expiring' ? 'active' : ''}}" bindtap="onViewExpiring">
+      <view class="stat-icon">⚠️</view>
+      <view class="stat-info">
+        <text class="stat-value">{{stats.expiringCount}}</text>
+        <text class="stat-label">即将到期</text>
+      </view>
+    </view>
+    <view class="stat-card {{expiryFilter === 'expired' ? 'active' : ''}}" bindtap="onViewExpired">
+      <view class="stat-icon">❌</view>
+      <view class="stat-info">
+        <text class="stat-value">{{stats.expiredCount}}</text>
+        <text class="stat-label">已过期</text>
+      </view>
+    </view>
+    <view class="stat-card">
+      <view class="stat-icon">📦</view>
+      <view class="stat-info">
+        <text class="stat-value">{{stats.totalCount}}</text>
+        <text class="stat-label">库存总数</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="reminder-section" wx:if="{{reminders.length > 0}}">
+    <view class="section-header">
+      <text class="section-title">⚠️ 提醒</text>
+      <text class="section-action" bindtap="onClearReminders">全部已读</text>
+    </view>
+    <view class="reminder-list">
+      <view wx:for="{{reminders}}" wx:key="_id" class="reminder-item" bindtap="onViewReminderItem" data-id="{{item.itemId}}">
+        <text class="reminder-icon">{{getCategoryInfo(item.category).icon}}</text>
+        <view class="reminder-content">
+          <text class="reminder-name">{{item.name}}</text>
+          <text class="reminder-message">{{item.message}}</text>
+        </view>
+        <text class="reminder-time">{{formatDateTime(item.createTime)}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="items-section">
+    <view class="section-header">
+      <view class="header-left">
+        <view class="filter-btn" bindtap="onToggleFilterPanel">
+          <text class="filter-btn-icon">🔍</text>
+          <text class="filter-btn-text">筛选</text>
+          <text wx:if="{{activeFilterCount > 0}}" class="filter-badge">{{activeFilterCount}}</text>
+        </view>
+        <view class="sort-btn" bindtap="onToggleSortPanel">
+          <text class="sort-btn-text">{{sortLabel}}</text>
+          <text class="sort-btn-arrow">▼</text>
+        </view>
+      </view>
+      <text class="section-action" bindtap="onBatchMode">{{batchMode ? '取消' : '批量'}}</text>
+    </view>
+    
+    <view class="items-list" wx:if="{{items.length > 0}}">
+      <view wx:for="{{items}}" wx:key="_id" class="item-card {{item.selected ? 'selected' : ''}}" bindtap="onItemTap" data-id="{{item._id}}">
+        <view class="checkbox" wx:if="{{batchMode}}" catchtap="onToggleSelect" data-id="{{item._id}}">
+          <view class="checkbox-inner {{item.selected ? 'checked' : ''}}">
+            <text wx:if="{{item.selected}}">✓</text>
+          </view>
+        </view>
+        <view class="item-icon">{{getCategoryInfo(item.category).icon}}</view>
+        <view class="item-info">
+          <view class="item-header">
+            <view class="item-name-container">
+              <text class="item-name">{{item.name}}</text>
+              <text wx:if="{{item.user}}" class="item-user">👤 {{item.user}}</text>
+            </view>
+            <text class="item-quantity">{{item.totalQuantity}}{{item.unit || ''}}</text>
+            <view class="item-actions">
+              <view class="action-btn minus" catchtap="onUpdateQuantity" data-id="{{item._id}}" data-change="-1">
+                <text catchtap="onUpdateQuantity" data-id="{{item._id}}" data-change="-1">-</text>
+              </view>
+              <view class="action-btn plus" catchtap="onUpdateQuantity" data-id="{{item._id}}" data-change="1">
+                <text catchtap="onUpdateQuantity" data-id="{{item._id}}" data-change="1">+</text>
+              </view>
+              <view class="action-btn copy" catchtap="onCopyItem" data-id="{{item._id}}">
+                <text>⎘</text>
+              </view>
+            </view>
+          </view>
+          <view class="item-meta">
+            <text class="item-category">{{getCategoryInfo(item.category).name}}</text>
+            <text class="item-location" wx:if="{{item.location}}">📍 {{item.location}}</text>
+            <text class="item-price" wx:if="{{item.price}}">💰 {{item.price}}元</text>
+          </view>
+          <view class="expiry-info">
+            <view wx:for="{{item.batchExpiryStatuses}}" wx:for-item="batch" wx:key="index" class="batch-expiry-row">
+              <text class="batch-qty">{{batch.quantity}}{{item.unit || ''}}</text>
+              <view class="expiry-bar">
+                <view class="expiry-progress {{batch.expiryStatus.status}}" style="width: {{batch.remainingPercentage || 0}}%"></view>
+              </view>
+              <text class="expiry-text" style="color: {{batch.expiryStatus.color}}">
+                {{batch.expiryStatus.label}}
+              </text>
+            </view>
+          </view>
+          <view class="item-tags" wx:if="{{item.tags && item.tags.length > 0}}">
+            <text wx:for="{{item.tags}}" wx:key="*this" class="tag">{{item}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="empty-state" wx:else>
+      <text class="empty-icon">📭</text>
+      <text class="empty-text">暂无库存物品</text>
+      <view class="btn-primary mt-20" bindtap="onAddItem">添加物品</view>
+    </view>
+  </view>
+
+  <view class="batch-actions" wx:if="{{batchMode && selectedIds.length > 0}}">
+    <view class="batch-info">已选择 {{selectedIds.length}} 项</view>
+    <view class="batch-btns">
+      <view class="btn-secondary" bindtap="onBatchArchive">归档</view>
+      <view class="btn-danger" bindtap="onBatchDelete">删除</view>
+    </view>
+  </view>
+
+  <picker mode="selector" range="{{spaceOptions}}" range-key="name" value="{{spaceIndex}}" bindchange="onSpaceChange" hidden>
+    <view></view>
+  </picker>
+
+  <picker mode="selector" range="{{sortOptions}}" value="{{sortIndex}}" bindchange="onSortChange" hidden>
+    <view></view>
+  </picker>
+</view>

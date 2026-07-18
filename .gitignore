@@ -1,0 +1,28 @@
+# 微信小程序相关
+miniprogram_npm/
+package-lock.json
+
+# 日志文件
+*.log
+npm-debug.log*
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# IDE配置
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+project.private.config.json
+
+# 云函数依赖（由微信开发者工具管理）
+node_modules/
+
+# 临时文件
+*.tmp
+*.temp

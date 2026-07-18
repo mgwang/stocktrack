@@ -1,0 +1,60 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/item/add",
+    "pages/item/edit",
+    "pages/space/list",
+    "pages/space/add",
+    "pages/report/index",
+    "pages/archive/index",
+    "pages/settings/index"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#4CAF50",
+    "navigationBarTitleText": "储物簿",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f5f5"
+  },
+  "tabBar": {
+    "color": "#8a8a8a",
+    "selectedColor": "#4CAF50",
+    "borderStyle": "black",
+    "backgroundColor": "#ffffff",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "库存",
+        "iconPath": "images/tab/stock.png",
+        "selectedIconPath": "images/tab/stock-active.png"
+      },
+      {
+        "pagePath": "pages/space/list",
+        "text": "空间",
+        "iconPath": "images/tab/space.png",
+        "selectedIconPath": "images/tab/space-active.png"
+      },
+      {
+        "pagePath": "pages/report/index",
+        "text": "报表",
+        "iconPath": "images/tab/report.png",
+        "selectedIconPath": "images/tab/report-active.png"
+      },
+      {
+        "pagePath": "pages/archive/index",
+        "text": "归档",
+        "iconPath": "images/tab/archive.png",
+        "selectedIconPath": "images/tab/archive-active.png"
+      },
+      {
+        "pagePath": "pages/settings/index",
+        "text": "设置",
+        "iconPath": "images/tab/settings.png",
+        "selectedIconPath": "images/tab/settings-active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "cloud": true
+}

@@ -1,0 +1,68 @@
+<view class="container">
+  <view class="header">
+    <text class="page-title">归档管理</text>
+    <view class="batch-btn" wx:if="{{archives.length > 0}}" bindtap="onBatchMode">
+      <text>{{batchMode ? '取消' : '批量'}}</text>
+    </view>
+  </view>
+
+  <!-- debug bar removed -->
+
+  <view class="search-bar">
+    <input class="search-input" placeholder="搜索归档物品" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" />
+    <text class="search-icon" bindtap="onSearch">🔍</text>
+  </view>
+
+  <!-- filter bar removed per UI update -->
+
+  <view class="archive-list" wx:if="{{archives.length > 0}}">
+    <view wx:for="{{archives}}" wx:for-item="archive" wx:key="_id" class="archive-card {{archive.selected ? 'selected' : ''}}" bindtap="onArchiveTap" data-id="{{archive._id}}">
+      <view class="checkbox" wx:if="{{batchMode}}" catchtap="onToggleSelect" data-id="{{archive._id}}">
+        <view class="checkbox-inner {{archive.selected ? 'checked' : ''}}">
+          <text wx:if="{{archive.selected}}">✓</text>
+        </view>
+      </view>
+      <view class="archive-icon">{{getCategoryInfo(archive.category).icon}}</view>
+      <view class="archive-info">
+          <view class="archive-header">
+            <view class="archive-title">
+              <text class="archive-name">{{archive.name}}</text>
+              <text wx:if="{{archive.user}}" class="archive-user">👤 {{archive.user}}</text>
+            </view>
+            <text class="archive-quantity">{{archive.totalQuantity}}{{archive.unit || ''}}</text>
+          </view>
+          <view class="archive-meta">
+            <text class="archive-category">{{getCategoryInfo(archive.category).name}}</text>
+            <text class="archive-location" wx:if="{{archive.location}}">📍 {{archive.location}}</text>
+          </view>
+          <view class="archive-tags" wx:if="{{archive.tags && archive.tags.length > 0}}">
+            <text wx:for="{{archive.tags}}" wx:for-item="tag" wx:key="*this" class="tag">{{tag}}</text>
+          </view>
+        <view class="archive-date">
+          <text class="archive-time">归档于 {{formatDateTime(archive.archiveTime)}}</text>
+        </view>
+      </view>
+      <view class="archive-actions">
+        <view class="action-btn restore" catchtap="onRestore" data-id="{{archive._id}}">
+          <text>重新导入</text>
+        </view>
+        <view class="action-btn delete" catchtap="onDelete" data-id="{{archive._id}}">
+          <text>删除</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty-state" wx:else>
+    <text class="empty-icon">📦</text>
+    <text class="empty-text">暂无归档物品</text>
+  </view>
+
+  <view class="batch-actions" wx:if="{{batchMode && selectedIds.length > 0}}">
+    <view class="batch-info">已选择 {{selectedIds.length}} 项</view>
+    <view class="batch-btns">
+      <view class="btn-primary" bindtap="onBatchRestore">批量重新导入</view>
+      <view class="btn-danger" bindtap="onBatchDelete">批量删除</view>
+    </view>
+  </view>
+</view>
