@@ -1,59 +1,32 @@
 <view class="container">
-  <view class="header">
-    <text class="page-title">设置</text>
-  </view>
-
   <view class="settings-card">
-    <view class="settings-section">
-      <text class="section-title">📢 提醒设置</text>
-      
-      <view class="settings-item">
-        <view class="item-info">
-          <text class="item-label">到期提醒</text>
-          <text class="item-desc">开启后，物品到期前会收到提醒</text>
-        </view>
-        <switch class="item-switch" checked="{{settings.reminderEnabled}}" bindchange="onReminderToggle" />
+    <view class="user-section">
+      <view class="user-avatar" wx:if="{{userInfo && userInfo.avatarUrl}}">
+        <image class="avatar-img" src="{{userInfo.avatarUrl}}" mode="aspectFill" />
       </view>
-
-      <view class="reminder-levels" wx:if="{{settings.reminderEnabled}}">
-        <text class="levels-title">提醒节点</text>
-        <view class="levels-grid">
-          <view wx:for="{{reminderLevels}}" wx:key="level" class="level-item {{settings['reminderLevel' + item.level] ? 'active' : ''}}" bindtap="onLevelToggle" data-level="{{item.level}}">
-            <text class="level-label">{{item.label}}</text>
-            <text class="level-desc">剩余{{item.level}}%</text>
-          </view>
+      <view class="user-avatar" wx:elif="{{userInfo}}">
+        <text class="avatar-text">{{userInfo.nickName ? userInfo.nickName[0] : '微'}}</text>
+      </view>
+      <view class="user-avatar placeholder" wx:else>
+        <text class="avatar-text">?</text>
+      </view>
+      <view class="user-info">
+        <view class="user-name-row">
+          <text class="user-name" wx:if="{{userInfo}}">{{userInfo.nickName || '微信用户'}}</text>
+          <text class="user-name" wx:else>未绑定</text>
+          <image wx:if="{{userInfo && bound}}" class="edit-icon" src="/images/icons/edit.png" mode="aspectFit" bindtap="onEditNickname" />
         </view>
       </view>
-
-      <view class="settings-item" wx:if="{{settings.reminderEnabled}}">
-        <view class="item-info">
-          <text class="item-label">提醒频率</text>
-        </view>
-        <picker mode="selector" range="{{frequencyOptions}}" value="{{frequencyIndex}}" bindchange="onFrequencyChange">
-          <view class="item-picker">
-            {{frequencyOptions[frequencyIndex] || '每天'}}
-            <text class="picker-arrow">▶</text>
-          </view>
-        </picker>
-      </view>
-
-      <view class="settings-item" wx:if="{{settings.reminderEnabled}}">
-        <view class="item-info">
-          <text class="item-label">提醒时间</text>
-        </view>
-        <picker mode="time" value="{{settings.reminderTime}}" bindchange="onReminderTimeChange">
-          <view class="item-picker">
-            {{settings.reminderTime || '09:00'}}
-            <text class="picker-arrow">▶</text>
-          </view>
-        </picker>
+      <view class="user-action" wx:if="{{bound}}" bindtap="onUnbind">
+        <text class="logout-text">解除绑定</text>
       </view>
     </view>
+    <view class="bind-hint" wx:if="{{!bound}}">获取微信头像和昵称</view>
 
     <view class="divider"></view>
 
     <view class="settings-section">
-      <text class="section-title">📦 自动归档</text>
+      <text class="section-title">自动归档</text>
       
       <view class="settings-item">
         <view class="item-info">
@@ -75,50 +48,28 @@
     <view class="divider"></view>
 
     <view class="settings-section">
-      <text class="section-title">🔧 自定义字段</text>
+      <text class="section-title">数据管理</text>
       
-      <view class="settings-item">
+      <view class="settings-item action" bindtap="onViewReport">
         <view class="item-info">
-          <text class="item-label">自定义字段1</text>
-          <text class="item-desc">物品登记时显示的自定义字段名称</text>
-        </view>
-      </view>
-      <input class="form-input mt-10" placeholder="如：品牌、规格" value="{{settings.customField1}}" bindinput="onCustomFieldInput" data-field="customField1" />
-
-      <view class="settings-item">
-        <view class="item-info">
-          <text class="item-label">自定义字段2</text>
-          <text class="item-desc">物品登记时显示的自定义字段名称</text>
-        </view>
-      </view>
-      <input class="form-input mt-10" placeholder="如：价格、购买渠道" value="{{settings.customField2}}" bindinput="onCustomFieldInput" data-field="customField2" />
-
-      <view class="settings-item">
-        <view class="item-info">
-          <text class="item-label">自定义字段3</text>
-          <text class="item-desc">物品登记时显示的自定义字段名称</text>
-        </view>
-      </view>
-      <input class="form-input mt-10" placeholder="如：保质期、批次号" value="{{settings.customField3}}" bindinput="onCustomFieldInput" data-field="customField3" />
-    </view>
-
-    <view class="divider"></view>
-
-    <view class="settings-section">
-      <text class="section-title">💾 数据管理</text>
-      
-      <view class="settings-item action" bindtap="onExportData">
-        <view class="item-info">
-          <text class="item-label">导出数据</text>
-          <text class="item-desc">导出所有数据为 JSON 文件</text>
+          <text class="item-label">统计报表</text>
+          <text class="item-desc">查看分类统计和有效期分布</text>
         </view>
         <text class="action-arrow">▶</text>
       </view>
 
-      <view class="settings-item action" bindtap="onImportData">
+      <view class="settings-item action" bindtap="onViewMembers">
         <view class="item-info">
-          <text class="item-label">导入数据</text>
-          <text class="item-desc">从 JSON 文件导入数据</text>
+          <text class="item-label">成员管理</text>
+          <text class="item-desc">添加或编辑物品归属人</text>
+        </view>
+        <text class="action-arrow">▶</text>
+      </view>
+
+      <view class="settings-item action" bindtap="onExportData">
+        <view class="item-info">
+          <text class="item-label">导出数据</text>
+          <text class="item-desc">导出所有数据为 CSV 文件</text>
         </view>
         <text class="action-arrow">▶</text>
       </view>
@@ -126,7 +77,7 @@
       <view class="settings-item action danger" bindtap="onClearData">
         <view class="item-info">
           <text class="item-label">清空所有数据</text>
-          <text class="item-desc">删除所有物品和空间数据</text>
+          <text class="item-desc">删除所有物品和归档数据</text>
         </view>
         <text class="action-arrow">▶</text>
       </view>
@@ -135,7 +86,7 @@
     <view class="divider"></view>
 
     <view class="settings-section">
-      <text class="section-title">ℹ️ 关于</text>
+      <text class="section-title">关于</text>
       
       <view class="settings-item">
         <view class="item-info">
@@ -153,14 +104,28 @@
 
       <view class="settings-item">
         <view class="item-info">
-          <text class="item-label">开发团队</text>
+          <text class="item-label">联系作者</text>
         </view>
-        <text class="item-value">储物簿</text>
+        <text class="item-value">sunny_xiaozhou</text>
       </view>
     </view>
   </view>
 
-  <view class="save-btn">
-    <view class="btn-primary" bindtap="onSave">保存设置</view>
+  <view class="bind-mask" wx:if="{{showBindSheet}}" bindtap="onCancelBind"></view>
+  <view class="bind-sheet" wx:if="{{showBindSheet}}">
+    <view class="bind-sheet-header">
+      <text class="bind-sheet-title">绑定微信</text>
+    </view>
+    <view class="bind-sheet-content">
+      <image class="bind-avatar" wx:if="{{tempAvatarUrl}}" src="{{tempAvatarUrl}}" mode="aspectFill" />
+      <view class="bind-avatar-default" wx:else>
+        <text class="avatar-text">?</text>
+      </view>
+      <input class="bind-nickname-input" type="nickname" placeholder="输入昵称" value="{{tempNickName}}" bindinput="onTempNicknameInput" />
+    </view>
+    <view class="bind-sheet-actions">
+      <view class="bind-sheet-btn cancel" bindtap="onCancelBind">取消</view>
+      <view class="bind-sheet-btn confirm" bindtap="onConfirmBind">确定</view>
+    </view>
   </view>
 </view>

@@ -2,73 +2,26 @@ const db = wx.cloud.database()
 const _ = db.command
 
 const COLLECTIONS = {
-  SPACES: 'spaces',
   ITEMS: 'items',
   ARCHIVES: 'archives',
-  SETTINGS: 'settings',
-  REMINDERS: 'reminders'
+  SETTINGS: 'settings'
 }
 
-const spaceApi = {
-  getAll: async () => {
-    const res = await db.collection(COLLECTIONS.SPACES).orderBy('createTime', 'desc').get()
-    return res.data
-  },
+let _openid = null
 
-  getById: async (id) => {
-    const res = await db.collection(COLLECTIONS.SPACES).doc(id).get()
-    return res.data
-  },
-
-  getChildren: async (parentId) => {
-    const res = await db.collection(COLLECTIONS.SPACES)
-      .where({ parentId: parentId || '' })
-      .orderBy('createTime', 'desc')
-      .get()
-    return res.data
-  },
-
-  add: async (data) => {
-    const res = await db.collection(COLLECTIONS.SPACES).add({
-      data: {
-        ...data,
-        createTime: db.serverDate(),
-        updateTime: db.serverDate()
-      }
-    })
-    return res._id
-  },
-
-  update: async (id, data) => {
-    await db.collection(COLLECTIONS.SPACES).doc(id).update({
-      data: {
-        ...data,
-        updateTime: db.serverDate()
-      }
-    })
-  },
-
-  delete: async (id) => {
-    await db.collection(COLLECTIONS.SPACES).doc(id).remove()
-  },
-
-  deleteWithChildren: async (id) => {
-    const children = await spaceApi.getChildren(id)
-    for (const child of children) {
-      await spaceApi.deleteWithChildren(child._id)
-    }
-    await spaceApi.delete(id)
-  }
+const getOpenid = async () => {
+  if (_openid) return _openid
+  const res = await wx.cloud.callFunction({ name: 'login' })
+  _openid = res.result.openid
+  return _openid
 }
+
+const resetOpenid = () => { _openid = null }
 
 const itemApi = {
-  getAll: async (spaceId = null) => {
-    const where = { archived: false }
-    if (spaceId) {
-      where.spaceId = spaceId
-    }
+  getAll: async () => {
     const res = await db.collection(COLLECTIONS.ITEMS)
-      .where(where)
+      .where({ archived: false })
       .orderBy('updateTime', 'desc')
       .get()
     return res.data
@@ -76,17 +29,6 @@ const itemApi = {
 
   getById: async (id) => {
     const res = await db.collection(COLLECTIONS.ITEMS).doc(id).get()
-    return res.data
-  },
-
-  getBySpace: async (spaceId) => {
-    const res = await db.collection(COLLECTIONS.ITEMS)
-      .where({
-        spaceId,
-        archived: false
-      })
-      .orderBy('updateTime', 'desc')
-      .get()
     return res.data
   },
 
@@ -116,20 +58,6 @@ const itemApi = {
     return res.data
   },
 
-  search: async (keyword, spaceId = null) => {
-    let query = db.collection(COLLECTIONS.ITEMS).where({
-      archived: false,
-      name: db.RegExp({ regexp: keyword, options: 'i' })
-    })
-    
-    if (spaceId) {
-      query = query.where({ spaceId })
-    }
-    
-    const res = await query.orderBy('updateTime', 'desc').get()
-    return res.data
-  },
-
   add: async (data) => {
     const res = await db.collection(COLLECTIONS.ITEMS).add({
       data: {
@@ -152,48 +80,7 @@ const itemApi = {
     })
   },
 
-  addBatch: async (id, batch) => {
-    await db.collection(COLLECTIONS.ITEMS).doc(id).update({
-      data: {
-        batches: _.push(batch),
-        updateTime: db.serverDate()
-      }
-    })
-  },
 
-  updateBatch: async (id, batchIndex, batchData) => {
-    const item = await itemApi.getById(id)
-    const batches = [...item.batches]
-    batches[batchIndex] = { ...batches[batchIndex], ...batchData }
-    
-    await db.collection(COLLECTIONS.ITEMS).doc(id).update({
-      data: {
-        batches,
-        updateTime: db.serverDate()
-      }
-    })
-  },
-
-  removeBatch: async (id, batchIndex) => {
-    const item = await itemApi.getById(id)
-    const batches = item.batches.filter((_, index) => index !== batchIndex)
-    
-    await db.collection(COLLECTIONS.ITEMS).doc(id).update({
-      data: {
-        batches,
-        updateTime: db.serverDate()
-      }
-    })
-  },
-
-  updateQuantity: async (id, quantity) => {
-    await db.collection(COLLECTIONS.ITEMS).doc(id).update({
-      data: {
-        quantity,
-        updateTime: db.serverDate()
-      }
-    })
-  },
 
   updateBatchQuantity: async (id, batchIndex, quantity) => {
     const item = await itemApi.getById(id)
@@ -213,9 +100,9 @@ const itemApi = {
   },
 
   archive: async (id) => {
-    const item = await itemApi.getById(id)
+    const { _openid, ...itemData } = await itemApi.getById(id)
     await archiveApi.add({
-      ...item,
+      ...itemData,
       originalId: id,
       archiveTime: db.serverDate()
     })
@@ -225,18 +112,14 @@ const itemApi = {
         updateTime: db.serverDate()
       }
     })
-  },
-
-  batchArchive: async (ids) => {
-    for (const id of ids) {
-      await itemApi.archive(id)
-    }
   }
 }
 
 const archiveApi = {
   getAll: async () => {
-    const res = await db.collection(COLLECTIONS.ARCHIVES).orderBy('archiveTime', 'desc').get()
+    const res = await db.collection(COLLECTIONS.ARCHIVES)
+      .orderBy('archiveTime', 'desc')
+      .get()
     return res.data
   },
 
@@ -259,6 +142,12 @@ const archiveApi = {
     await db.collection(COLLECTIONS.ARCHIVES).doc(id).remove()
   },
 
+  update: async (id, data) => {
+    await db.collection(COLLECTIONS.ARCHIVES).doc(id).update({
+      data: { ...data, updateTime: db.serverDate() }
+    })
+  },
+
   restore: async (id) => {
     const archive = await archiveApi.getById(id)
     const newData = {
@@ -267,37 +156,23 @@ const archiveApi = {
       unit: archive.unit,
       price: archive.price,
       location: archive.location,
-      user: archive.user,
+      owner_name: archive.user,
       tags: archive.tags,
-      customFields: archive.customFields,
       remark: archive.remark,
       batches: (archive.batches || []).map(batch => ({
         ...batch,
         purchaseDate: null
       })),
-      spaceId: archive.spaceId,
       archived: false
     }
     await itemApi.add(newData)
     await archiveApi.delete(id)
-  },
-
-  batchRestore: async (ids) => {
-    for (const id of ids) {
-      await archiveApi.restore(id)
-    }
-  },
-
-  batchDelete: async (ids) => {
-    for (const id of ids) {
-      await archiveApi.delete(id)
-    }
   }
 }
 
 const settingsApi = {
   get: async () => {
-    const res = await db.collection(COLLECTIONS.SETTINGS).get()
+    const res = await db.collection(COLLECTIONS.SETTINGS).limit(1).get()
     if (res.data.length > 0) {
       return res.data[0]
     }
@@ -305,6 +180,7 @@ const settingsApi = {
   },
 
   set: async (data) => {
+    const openid = await getOpenid()
     const existing = await settingsApi.get()
     if (existing) {
       await db.collection(COLLECTIONS.SETTINGS).doc(existing._id).update({
@@ -327,69 +203,241 @@ const settingsApi = {
   },
 
   getDefault: () => ({
-    reminderEnabled: true,
-    reminderLevel50: true,
-    reminderLevel25: true,
-    reminderLevel10: true,
-    reminderLevel5: true,
-    reminderFrequency: 'daily',
-    reminderTime: '09:00',
-    autoArchiveExpired: true,
-    autoArchiveEmpty: true,
-    customField1: '',
-    customField2: '',
-    customField3: ''
+    autoArchiveExpired: false,
+    autoArchiveEmpty: true
   })
 }
 
-const reminderApi = {
-  getAll: async () => {
-    const res = await db.collection(COLLECTIONS.REMINDERS).orderBy('createTime', 'desc').get()
-    return res.data
+const userApi = {
+  get: async () => {
+    const res = await db.collection('users').limit(1).get()
+    return res.data.length > 0 ? res.data[0] : null
   },
+  set: async (data) => {
+    const existing = await userApi.get()
+    if (existing) {
+      await db.collection('users').doc(existing._id).update({
+        data: { ...data, updateTime: db.serverDate() }
+      })
+    } else {
+      await db.collection('users').add({
+        data: { ...data, role: data.role || 'member', createTime: db.serverDate(), updateTime: db.serverDate() }
+      })
+    }
+  },
+  getByName: async (name) => {
+    const res = await db.collection('users').where({ nickName: name }).limit(1).get()
+    return res.data.length > 0 ? res.data[0] : null
+  },
+  addMember: async (name) => {
+    await db.collection('users').add({
+      data: { nickName: name, avatarUrl: '', role: 'member', createTime: db.serverDate(), updateTime: db.serverDate() }
+    })
+  }
+}
 
-  getUnread: async () => {
-    const res = await db.collection(COLLECTIONS.REMINDERS)
-      .where({ read: false })
+const memberApi = {
+  getAll: async () => {
+    const res = await db.collection('members')
       .orderBy('createTime', 'desc')
       .get()
     return res.data
   },
 
-  add: async (data) => {
-    const res = await db.collection(COLLECTIONS.REMINDERS).add({
+  add: async (name) => {
+    const existing = await db.collection('members')
+      .where({ name })
+      .get()
+    if (existing.data.length > 0) {
+      throw new Error('成员名称已存在')
+    }
+    const res = await db.collection('members').add({
       data: {
-        ...data,
-        read: false,
+        name,
         createTime: db.serverDate()
       }
     })
     return res._id
   },
 
-  markAsRead: async (id) => {
-    await db.collection(COLLECTIONS.REMINDERS).doc(id).update({
-      data: { read: true }
+  update: async (id, newName) => {
+    const current = await db.collection('members').doc(id).get()
+    if (current.data.name !== newName) {
+      const existing = await db.collection('members')
+        .where({ name: newName })
+        .get()
+      if (existing.data.length > 0) {
+        throw new Error('成员名称已存在')
+      }
+    }
+    await db.collection('members').doc(id).update({
+      data: {
+        name: newName,
+        updateTime: db.serverDate()
+      }
     })
   },
 
-  markAllAsRead: async () => {
-    const reminders = await reminderApi.getUnread()
-    for (const reminder of reminders) {
-      await reminderApi.markAsRead(reminder._id)
-    }
+  delete: async (id) => {
+    await db.collection('members').doc(id).remove()
   },
 
-  delete: async (id) => {
-    await db.collection(COLLECTIONS.REMINDERS).doc(id).remove()
+  countByName: async (name) => {
+    const res = await db.collection(COLLECTIONS.ITEMS)
+      .where({ owner_name: name })
+      .count()
+    return res.total
+  },
+
+  updateItemsOwnerName: async (oldName, newName) => {
+    await db.collection(COLLECTIONS.ITEMS)
+      .where({ owner_name: oldName })
+      .update({
+        data: { owner_name: newName, updateTime: db.serverDate() }
+      })
+  },
+
+  clearItemsOwnerName: async (name) => {
+    await db.collection(COLLECTIONS.ITEMS)
+      .where({ owner_name: name })
+      .update({
+        data: { owner_name: '', updateTime: db.serverDate() }
+      })
+  }
+}
+
+const autoArchiveCheck = async () => {
+  try {
+    const settings = await settingsApi.get()
+    if (!settings) return
+
+    const items = await itemApi.getAll()
+    const now = new Date()
+
+    for (const item of items) {
+      const batches = item.batches || []
+      if (batches.length === 0) continue
+
+      let shouldArchive = false
+
+      if (settings.autoArchiveExpired) {
+        const allExpired = batches.every(batch => {
+          if (!batch.expiryDate) return false
+          return new Date(batch.expiryDate) < now
+        })
+        if (allExpired) shouldArchive = true
+      }
+
+      if (!shouldArchive && settings.autoArchiveEmpty) {
+        const totalQty = batches.reduce((sum, b) => sum + (parseInt(b.quantity) || 0), 0)
+        if (totalQty === 0) shouldArchive = true
+      }
+
+      if (shouldArchive) {
+        try {
+          await itemApi.archive(item._id)
+        } catch (e) {
+          console.error('自动归档失败:', item._id, e)
+        }
+      }
+    }
+  } catch (e) {
+    console.error('自动归档检查失败', e)
+  }
+}
+
+const seedInitialArchives = async () => {
+  try {
+    const existing = await archiveApi.getAll()
+    if (existing.length > 0) return
+
+    const today = new Date()
+    const formatDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+    const daysAgo = (n) => {
+      const d = new Date(today)
+      d.setDate(d.getDate() - n)
+      return formatDate(d)
+    }
+
+    const seedItems = [
+      {
+        name: '牛奶',
+        category: 'food',
+        unit: '盒',
+        price: 12,
+        location: '冰箱',
+        owner_name: '',
+        tags: [],
+        remark: '',
+        batches: [{
+          quantity: 0,
+          productionDate: daysAgo(10),
+          expiryDate: daysAgo(3),
+          purchaseDate: daysAgo(10),
+          validDays: '7',
+          validMonths: null
+        }]
+      },
+      {
+        name: '感冒药',
+        category: 'medicine',
+        unit: '盒',
+        price: 25,
+        location: '药箱',
+        owner_name: '',
+        tags: [],
+        remark: '',
+        batches: [{
+          quantity: 0,
+          productionDate: daysAgo(600),
+          expiryDate: daysAgo(120),
+          purchaseDate: daysAgo(600),
+          validDays: null,
+          validMonths: '24'
+        }]
+      },
+      {
+        name: '健身卡',
+        category: 'other',
+        unit: '张',
+        price: 1200,
+        location: '',
+        owner_name: '',
+        tags: ['健身'],
+        remark: '',
+        batches: [{
+          quantity: 0,
+          productionDate: daysAgo(120),
+          expiryDate: daysAgo(30),
+          purchaseDate: daysAgo(120),
+          validDays: '90',
+          validMonths: null
+        }]
+      }
+    ]
+
+    for (const item of seedItems) {
+      await archiveApi.add({
+        ...item,
+        archiveTime: db.serverDate()
+      })
+    }
+    console.log('初始归档数据已添加')
+  } catch (e) {
+    console.error('添加初始归档数据失败', e)
   }
 }
 
 module.exports = {
-  spaceApi,
   itemApi,
   archiveApi,
   settingsApi,
-  reminderApi,
-  COLLECTIONS
+  userApi,
+  memberApi,
+  COLLECTIONS,
+  autoArchiveCheck,
+  seedInitialArchives,
+  getOpenid,
+  resetOpenid
 }

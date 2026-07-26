@@ -1,17 +1,39 @@
-const { archiveApi } = require('../../utils/db')
-const { formatDateTime, getCategoryInfo, showToast, showModal, calculateTotalQuantity, getItemExpiryStatus } = require('../../utils/helpers')
+const { archiveApi, itemApi } = require('../../utils/db')
+const { formatDate, getCategoryInfo, showToast, showModal, calculateTotalQuantity, getItemExpiryStatus } = require('../../utils/helpers')
+const { prepareBatchForCopy } = require('../../utils/itemForm')
+const { buildFilterOptions, applyFilters, toggleFilterOption, updateFilterCount, clearFilter, toggleBatchMode, toggleSelect, selectAll } = require('../../utils/listHelper')
 
 Page({
   data: {
     archives: [],
     keyword: '',
-    filterType: '',
+    showFilter: false,
     batchMode: false,
-    selectedIds: []
+    selectedIds: [],
+    selectedUsers: [],
+    selectedCategories: [],
+    selectedLocations: [],
+    selectedTags: [],
+    filterOptions: {
+      users: [],
+      categories: [],
+      locations: [],
+      tags: []
+    },
+    activeFilterCount: 0
   },
 
   onLoad: function () {
+    const userInfo = wx.getStorageSync('userInfo') || {}
+    this.setData({ currentUserAvatar: userInfo.avatarUrl || '', currentUserName: userInfo.nickName || '' })
     this.loadArchives()
+  },
+
+  onShow: function () {
+    const userInfo = wx.getStorageSync('userInfo') || {}
+    if (userInfo.avatarUrl !== this.data.currentUserAvatar || userInfo.nickName !== this.data.currentUserName) {
+      this.setData({ currentUserAvatar: userInfo.avatarUrl || '', currentUserName: userInfo.nickName || '' })
+    }
   },
 
   onShow: function () {
@@ -22,30 +44,19 @@ Page({
     try {
       let archives = await archiveApi.getAll()
       
+      this.setData({ filterOptions: buildFilterOptions(this, archives) })
+
       archives = archives.map(archive => {
         const totalQuantity = calculateTotalQuantity(archive.batches)
         const expiryStatus = getItemExpiryStatus(archive.batches)
         return {
           ...archive,
           totalQuantity,
-          expiryStatus,
-          selected: false
+          expiryStatus
         }
       })
 
-      if (this.data.keyword) {
-        archives = archives.filter(archive => 
-          archive.name && archive.name.toLowerCase().includes(this.data.keyword.toLowerCase())
-        )
-      }
-
-      if (this.data.filterType === 'expired') {
-        archives = archives.filter(archive => 
-          archive.expiryStatus.status === 'expired'
-        )
-      } else if (this.data.filterType === 'empty') {
-        archives = archives.filter(archive => (archive.totalQuantity || 0) <= 0)
-      }
+      archives = applyFilters(this, archives)
 
       this.setData({ archives })
     } catch (e) {
@@ -61,46 +72,44 @@ Page({
     this.loadArchives()
   },
 
-  onFilterType: function (type) {
-    this.setData({ filterType: type })
-    this.loadArchives()
+  onToggleFilter: function () {
+    this.setData({ showFilter: !this.data.showFilter })
+  },
+
+  onToggleFilterOption: function (e) {
+    toggleFilterOption(this, e, this.loadArchives)
+  },
+
+  onClearFilter: function () {
+    clearFilter(this, this.loadArchives)
+  },
+
+  onApplyFilter: function () {
+    this.setData({ showFilter: false })
+  },
+
+  onToggleBatchMode: function () {
+    toggleBatchMode(this, this.loadArchives)
+  },
+
+  onToggleSelect: function (e) {
+    toggleSelect(this, e, 'archives')
+  },
+
+  onSelectAll: function () {
+    selectAll(this, 'archives')
   },
 
   onArchiveTap: function (e) {
-    const id = (e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.id) || null
     if (this.data.batchMode) {
       this.onToggleSelect(e)
     }
   },
 
-  onToggleSelect: function (e) {
-    try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation() } catch (err) {}
-    const ds = (e && e.currentTarget && e.currentTarget.dataset) || (e && e.target && e.target.dataset) || (typeof e === 'string' ? { id: e } : (e && e.id ? { id: e.id } : {}))
-    const id = ds.id || ds._id
-    const archives = this.data.archives.map(archive => {
-      if (archive._id === id) {
-        return { ...archive, selected: !archive.selected }
-      }
-      return archive
-    })
-    const selectedIds = archives.filter(archive => archive.selected).map(archive => archive._id)
-    this.setData({ archives, selectedIds })
-  },
-
-  onBatchMode: function () {
-    const archives = this.data.archives.map(archive => ({ ...archive, selected: false }))
-    this.setData({
-      batchMode: !this.data.batchMode,
-      archives,
-      selectedIds: []
-    })
-  },
-
   onRestore: async function (e) {
     try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation() } catch (err) {}
-    const ds = (e && e.currentTarget && e.currentTarget.dataset) || (e && e.target && e.target.dataset) || (typeof e === 'string' ? { id: e } : (e && e.id ? { id: e.id } : {}))
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || (e && e.target && e.target.dataset) || {}
     const id = ds.id || ds._id
-    // fetch archive data and open add page without confirmation
     try {
       const archive = await archiveApi.getById(id)
       if (!archive) {
@@ -108,17 +117,17 @@ Page({
         return
       }
 
-      // prepare copy data: clear purchaseDate for batches and clear spaceId
       const copyItem = {
         ...archive,
-        spaceId: '',
-        batches: (archive.batches || []).map(batch => ({ ...batch, purchaseDate: null }))
+        batches: (archive.batches || []).map(batch => {
+          const prepared = prepareBatchForCopy(batch)
+          const qty = parseInt(prepared.quantity) || 0
+          return { ...prepared, quantity: qty > 0 ? qty : 1 }
+        })
       }
 
-      // include archive id so add page can delete it after successful submit
       copyItem._archiveId = id
 
-      // store copy data in storage to avoid URL length limits
       const copyKey = `archive_copy_${id}`
       try {
         wx.setStorageSync(copyKey, copyItem)
@@ -136,7 +145,7 @@ Page({
 
   onDelete: async function (e) {
     try { if (e && typeof e.stopPropagation === 'function') e.stopPropagation() } catch (err) {}
-    const ds = (e && e.currentTarget && e.currentTarget.dataset) || (e && e.target && e.target.dataset) || (typeof e === 'string' ? { id: e } : (e && e.id ? { id: e.id } : {}))
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || (e && e.target && e.target.dataset) || {}
     const id = ds.id || ds._id
     
     const confirmed = await showModal('确认删除', '确定要删除此归档记录吗？此操作不可恢复。')
@@ -152,36 +161,137 @@ Page({
     }
   },
 
+  onBatchUpdateOwner: async function () {
+    if (this.data.selectedIds.length === 0) {
+      showToast('请选择要修改的物品')
+      return
+    }
+    try {
+      const res = await wx.cloud.database().collection('users').get()
+      const names = res.data.map(u => u.nickName)
+      wx.showActionSheet({
+        itemList: ['归属人', '标签', '备注'],
+        success: (sheetRes) => {
+          const fields = ['归属人', '标签', '备注']
+          const field = fields[sheetRes.tapIndex]
+          if (field === '归属人') {
+            wx.showActionSheet({
+              itemList: names,
+              success: async (nameRes) => {
+                const newName = names[nameRes.tapIndex]
+                const confirmed = await showModal('批量修改归属', `确定将选中的 ${this.data.selectedIds.length} 件物品归属改为"${newName}"吗？`)
+                if (!confirmed) return
+                for (const id of this.data.selectedIds) {
+                  await archiveApi.update(id, { owner_name: newName })
+                }
+                showToast(`已更新 ${this.data.selectedIds.length} 件物品归属`)
+                this.setData({ batchMode: false, selectedIds: [] })
+                this.loadArchives()
+              }
+            })
+          } else if (field === '标签') {
+            wx.showModal({
+              title: '批量修改标签',
+              editable: true,
+              placeholderText: '输入新标签（多个用逗号分隔）',
+              success: async (tagRes) => {
+                if (!tagRes.confirm) return
+                const tags = (tagRes.content || '').split(/[,，]/).map(t => t.trim()).filter(t => t)
+                const confirmed = await showModal('批量修改标签', `确定将选中的 ${this.data.selectedIds.length} 件物品标签改为"${tags.join('、')}"吗？`)
+                if (!confirmed) return
+                for (const id of this.data.selectedIds) {
+                  await archiveApi.update(id, { tags })
+                }
+                showToast(`已更新 ${this.data.selectedIds.length} 件物品标签`)
+                this.setData({ batchMode: false, selectedIds: [] })
+                this.loadArchives()
+              }
+            })
+          } else if (field === '备注') {
+            wx.showModal({
+              title: '批量修改备注',
+              editable: true,
+              placeholderText: '输入新备注',
+              success: async (noteRes) => {
+                if (!noteRes.confirm) return
+                const remark = noteRes.content || ''
+                const confirmed = await showModal('批量修改备注', `确定将选中的 ${this.data.selectedIds.length} 件物品备注改为"${remark}"吗？`)
+                if (!confirmed) return
+                for (const id of this.data.selectedIds) {
+                  await archiveApi.update(id, { remark })
+                }
+                showToast(`已更新 ${this.data.selectedIds.length} 件物品备注`)
+                this.setData({ batchMode: false, selectedIds: [] })
+                this.loadArchives()
+              }
+            })
+          }
+        }
+      })
+    } catch (e) {
+      console.error('批量修改失败', e)
+      showToast('操作失败')
+    }
+  },
+
   onBatchRestore: async function () {
-    const confirmed = await showModal('确认批量重新导入', `确定要重新导入 ${this.data.selectedIds.length} 个物品吗？购买日期将被清空。`)
+    if (this.data.selectedIds.length === 0) {
+      showToast('请选择要重新导入的物品')
+      return
+    }
+    const confirmed = await showModal('批量重新导入', `确定要重新导入 ${this.data.selectedIds.length} 个物品吗？购买日期将被清空。`)
     if (!confirmed) return
 
     try {
-      await archiveApi.batchRestore(this.data.selectedIds)
-      showToast('批量重新导入成功')
+      for (const id of this.data.selectedIds) {
+        const archive = await archiveApi.getById(id)
+        if (!archive) continue
+
+        const copyItem = {
+          ...archive,
+          batches: (archive.batches || []).map(prepareBatchForCopy)
+        }
+
+        delete copyItem._id
+        delete copyItem.createTime
+        delete copyItem.archiveTime
+        copyItem.archived = false
+
+        await itemApi.add(copyItem)
+        await archiveApi.delete(id)
+      }
+      showToast(`已重新导入 ${this.data.selectedIds.length} 个物品`)
       this.setData({ batchMode: false, selectedIds: [] })
       this.loadArchives()
     } catch (e) {
       console.error('批量重新导入失败', e)
-      showToast('批量重新导入失败')
+      showToast('重新导入失败')
+      this.loadArchives()
     }
   },
 
   onBatchDelete: async function () {
-    const confirmed = await showModal('确认批量删除', `确定要删除 ${this.data.selectedIds.length} 条归档记录吗？此操作不可恢复。`)
+    if (this.data.selectedIds.length === 0) {
+      showToast('请选择要删除的物品')
+      return
+    }
+    const confirmed = await showModal('批量删除', `确定要删除 ${this.data.selectedIds.length} 条归档记录吗？此操作不可恢复。`)
     if (!confirmed) return
 
     try {
-      await archiveApi.batchDelete(this.data.selectedIds)
-      showToast('批量删除成功')
+      for (const id of this.data.selectedIds) {
+        await archiveApi.delete(id)
+      }
+      showToast(`已删除 ${this.data.selectedIds.length} 条记录`)
       this.setData({ batchMode: false, selectedIds: [] })
       this.loadArchives()
     } catch (e) {
       console.error('批量删除失败', e)
-      showToast('批量删除失败')
+      showToast('删除失败')
+      this.loadArchives()
     }
   },
 
-  formatDateTime,
+  formatDate,
   getCategoryInfo
 })

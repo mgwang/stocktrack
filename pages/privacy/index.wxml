@@ -1,20 +1,20 @@
 <view class="container">
-  <view class="card">
+    <view class="card card--form">
     <view class="policy-content">
       <text class="policy-title">隐私政策</text>
-      <text class="policy-date">生效日期：2026年1月1日</text>
+      <text class="policy-date">生效日期：2026年7月26日</text>
       
       <text class="policy-section-title">一、信息收集</text>
       <text class="policy-text">本小程序（储物簿）收集的信息仅用于以下目的：</text>
-      <text class="policy-text">1. 物品信息：您添加的物品名称、分类、数量、日期等，存储在微信云开发数据库中，仅您本人可访问。</text>
-      <text class="policy-text">2. 空间信息：您创建的空间名称和层级结构。</text>
-      <text class="policy-text">3. 设置信息：您的提醒偏好和自定义字段配置。</text>
+      <text class="policy-text">1. 物品信息：您添加的物品名称、分类、数量、日期、标签、备注等，存储在微信云开发数据库中。</text>
+      <text class="policy-text">2. 成员信息：您手动添加的成员名称，用于标记物品归属。</text>
+      <text class="policy-text">3. 设置信息：您的自动归档偏好设置。</text>
+      <text class="policy-text">4. 微信头像和昵称（可选）：绑定微信后用于个人身份展示，存储在云数据库中。</text>
 
       <text class="policy-section-title">二、信息使用</text>
       <text class="policy-text">我们不会将您的个人信息用于以下用途之外的任何目的：</text>
-      <text class="policy-text">1. 提供物品库存管理服务</text>
-      <text class="policy-text">2. 发送到期提醒通知</text>
-      <text class="policy-text">3. 改进产品功能和用户体验</text>
+      <text class="policy-text">1. 提供物品库存管理和有效期追踪服务</text>
+      <text class="policy-text">2. 改进产品功能和用户体验</text>
 
       <text class="policy-section-title">三、信息存储与安全</text>
       <text class="policy-text">1. 所有数据存储在微信云开发环境中，受微信安全体系保护。</text>

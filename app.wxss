@@ -11,16 +11,43 @@ page {
   box-sizing: border-box;
 }
 
+/* ─── Cards ─── */
 .card {
   background: #fff;
   border-radius: 16rpx;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);
+  border: 1rpx solid #e8e8e8;
   padding: 24rpx;
   margin-bottom: 20rpx;
 }
 
+.card--form {
+  padding: 32rpx;
+}
+
+/* ─── Page Header ─── */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24rpx;
+}
+
+.page-title {
+  font-size: 44rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+/* ─── Buttons ─── */
 .btn-primary {
-  background: linear-gradient(135deg, #4CAF50, #45a049);
+  background: #4CAF50;
   color: #fff;
   border: none;
   border-radius: 40rpx;
@@ -31,7 +58,7 @@ page {
 }
 
 .btn-primary:active {
-  opacity: 0.8;
+  background: #43a047;
 }
 
 .btn-secondary {
@@ -45,7 +72,7 @@ page {
 }
 
 .btn-danger {
-  background: linear-gradient(135deg, #f44336, #d32f2f);
+  background: #f44336;
   color: #fff;
   border: none;
   border-radius: 40rpx;
@@ -56,16 +83,41 @@ page {
 }
 
 .btn-danger:active {
-  opacity: 0.8;
+  background: #e53935;
 }
 
+.add-btn {
+  width: 64rpx;
+  height: 64rpx;
+  background: #4CAF50;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.add-icon {
+  font-size: 36rpx;
+  color: #fff;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* ─── Forms ─── */
 .form-item {
   margin-bottom: 28rpx;
 }
 
+.required-field {
+  background: #fff0f0;
+  padding: 8rpx 12rpx;
+  border-radius: 12rpx;
+}
+
 .form-label {
   font-size: 28rpx;
-  color: #666;
+  color: #333;
+  font-weight: 500;
   margin-bottom: 12rpx;
   display: block;
 }
@@ -78,6 +130,7 @@ page {
   border-radius: 12rpx;
   font-size: 30rpx;
   box-sizing: border-box;
+  background: #fff;
 }
 
 .form-input:focus {
@@ -106,27 +159,261 @@ page {
   font-family: inherit;
 }
 
+.form-actions {
+  display: flex;
+  gap: 24rpx;
+  margin-top: 40rpx;
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+}
+
+.btn-archive {
+  background: #f5f5f5;
+  color: #666;
+  border: none;
+}
+
+.btn-archive:active {
+  background: #ffe0b2;
+}
+
+.form-actions .btn-secondary,
+.form-actions .btn-danger,
+.form-actions .btn-primary,
+.form-actions .btn-archive {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ─── Grid ─── */
 .row {
   display: flex;
-  flex-wrap: wrap;
-  margin: 0 -12rpx;
+  gap: 20rpx;
 }
 
 .col {
   flex: 1;
-  padding: 0 12rpx;
 }
 
 .col-2 {
-  flex: 0 0 50%;
-  padding: 0 12rpx;
+  flex: 0 0 calc(50% - 10rpx);
 }
 
 .col-3 {
-  flex: 0 0 33.333%;
-  padding: 0 12rpx;
+  flex: 1;
 }
 
+/* ─── Stat Cards ─── */
+.stats-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.stat-card {
+  flex: 1;
+  background: #fff;
+  border-radius: 16rpx;
+  border: 1rpx solid #e8e8e8;
+  padding: 24rpx;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.stat-card.active {
+  border: 2rpx solid #4CAF50;
+  background: #e8f5e9;
+}
+
+.stat-icon {
+  width: 48rpx;
+  height: 48rpx;
+  flex-shrink: 0;
+}
+
+.stat-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.stat-value {
+  font-size: 40rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.stat-label {
+  font-size: 22rpx;
+  color: #999;
+}
+
+/* ─── Expiry Progress Bar ─── */
+.expiry-bar {
+  flex: 1;
+  height: 12rpx;
+  background: #e0e0e0;
+  border-radius: 6rpx;
+  overflow: hidden;
+}
+
+.expiry-progress {
+  height: 100%;
+  border-radius: 6rpx;
+  transition: width 0.3s ease;
+}
+
+.expiry-progress.normal {
+  background: #4CAF50;
+}
+
+.expiry-progress.warning {
+  background: #FFC107;
+}
+
+.expiry-progress.urgent {
+  background: #F44336;
+}
+
+.expiry-progress.today,
+.expiry-progress.expired {
+  background: #d32f2f;
+}
+
+.expiry-progress.unknown {
+  background: #9e9e9e;
+}
+
+/* ─── Tags ─── */
+.tag {
+  padding: 4rpx 12rpx;
+  background: #e3f2fd;
+  color: #1565c0;
+  border-radius: 8rpx;
+  font-size: 22rpx;
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+}
+
+.meta-icon {
+  width: 24rpx;
+  height: 24rpx;
+}
+
+/* ─── Section Title ─── */
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 20rpx;
+}
+
+/* ─── Section Toggle ─── */
+.section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+}
+
+.section-toggle .section-title {
+  font-size: 28rpx;
+  color: #666;
+  margin-bottom: 0;
+}
+
+.toggle-arrow {
+  display: inline-block;
+  font-size: 24rpx;
+  color: #999;
+  transition: transform 0.3s ease;
+}
+
+.toggle-arrow.open {
+  transform: rotate(90deg);
+}
+
+/* ─── Divider ─── */
+.divider {
+  height: 2rpx;
+  background: #f0f0f0;
+  margin: 20rpx 0;
+}
+
+/* ─── Picker Wrapper ─── */
+.picker-wrapper {
+  position: relative;
+}
+
+.picker-clear {
+  position: absolute;
+  right: 16rpx;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 64rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  color: #999;
+  z-index: 10;
+}
+
+.form-input.picker {
+  color: #333;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+/* ─── Validity Toggle ─── */
+.date-row .inline-field:first-child,
+.date-row .inline-field:last-child {
+  flex: 1.2;
+}
+
+.date-row .inline-field:nth-child(2) {
+  flex: 0.8;
+}
+
+.validity-row {
+  display: flex;
+  gap: 0;
+}
+
+.validity-input {
+  flex: 1;
+  border-radius: 12rpx 0 0 12rpx;
+  border-right: none;
+  font-size: 28rpx;
+  padding: 0 16rpx;
+}
+
+.validity-toggle {
+  width: 64rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f5f5;
+  border: 2rpx solid #e0e0e0;
+  border-left: 1rpx solid #e0e0e0;
+  border-radius: 0 12rpx 12rpx 0;
+}
+
+.validity-unit {
+  font-size: 28rpx;
+  color: #4CAF50;
+  font-weight: 500;
+}
+
+/* ─── Text Helpers ─── */
 .text-primary {
   color: #4CAF50;
 }
@@ -159,6 +446,7 @@ page {
   font-weight: 600;
 }
 
+/* ─── Spacing ─── */
 .mt-10 {
   margin-top: 10rpx;
 }
@@ -175,6 +463,7 @@ page {
   margin-bottom: 20rpx;
 }
 
+/* ─── Flex Helpers ─── */
 .flex {
   display: flex;
 }
@@ -203,6 +492,7 @@ page {
   gap: 20rpx;
 }
 
+/* ─── Truncation ─── */
 .truncate {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -216,12 +506,7 @@ page {
   overflow: hidden;
 }
 
-.divider {
-  height: 2rpx;
-  background: #f0f0f0;
-  margin: 20rpx 0;
-}
-
+/* ─── Badges ─── */
 .badge {
   display: inline-block;
   padding: 4rpx 16rpx;
@@ -250,6 +535,46 @@ page {
   color: #1565c0;
 }
 
+/* ─── Empty State ─── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 100rpx 40rpx;
+}
+
+.empty-state--compact {
+  padding: 40rpx;
+}
+
+.empty-icon {
+  width: 120rpx;
+  height: 120rpx;
+  margin-bottom: 24rpx;
+}
+
+.empty-text {
+  font-size: 8rpx;
+  color: #bbb;
+  margin-top: 20rpx;
+}
+
+.empty-icon--sm {
+  font-size: 80rpx;
+  margin-bottom: 16rpx;
+}
+
+.empty-text {
+  font-size: 30rpx;
+  color: #999;
+}
+
+.empty-text--sm {
+  font-size: 28rpx;
+}
+
+/* ─── Progress Bar ─── */
 .progress-bar {
   height: 12rpx;
   background: #e0e0e0;
@@ -264,35 +589,18 @@ page {
 }
 
 .progress-success {
-  background: linear-gradient(90deg, #4CAF50, #66bb6a);
+  background: #4CAF50;
 }
 
 .progress-warning {
-  background: linear-gradient(90deg, #FFC107, #FF9800);
+  background: #FFC107;
 }
 
 .progress-danger {
-  background: linear-gradient(90deg, #F44336, #d32f2f);
+  background: #F44336;
 }
 
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 100rpx 40rpx;
-}
-
-.empty-icon {
-  font-size: 120rpx;
-  margin-bottom: 24rpx;
-}
-
-.empty-text {
-  font-size: 30rpx;
-  color: #999;
-}
-
+/* ─── Picker Overlay ─── */
 .picker-mask {
   position: fixed;
   top: 0;

@@ -1,15 +1,12 @@
-const { settingsApi } = require('./db')
 const { showToast } = require('./helpers')
 const { CATEGORIES } = require('./categories')
 
+const getTodayStr = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 const createEmptyForm = () => {
-  // 获取今天的日期
-  const today = new Date()
-  const year = today.getFullYear()
-  const month = String(today.getMonth() + 1).padStart(2, '0')
-  const day = String(today.getDate()).padStart(2, '0')
-  const todayStr = `${year}-${month}-${day}`
-  
   return {
     name: '',
     category: '',
@@ -18,35 +15,15 @@ const createEmptyForm = () => {
     location: '',
     user: '',
     tagsStr: '',
-    customField1: '',
-    customField2: '',
-    customField3: '',
     remark: '',
     batches: [{
-      quantity: '1',  // 默认数量为1
-      productionDate: '',
+      quantity: '1',
+      productionDate: getTodayStr(),
       expiryDate: '',
-      purchaseDate: todayStr,  // 默认购买日期为今天
+      purchaseDate: getTodayStr(),
       validDays: '',
       validMonths: ''
     }]
-  }
-}
-
-const createEmptyBatch = () => {
-  const today = new Date()
-  const year = today.getFullYear()
-  const month = String(today.getMonth() + 1).padStart(2, '0')
-  const day = String(today.getDate()).padStart(2, '0')
-  const todayStr = `${year}-${month}-${day}`
-  
-  return {
-    quantity: '1',
-    productionDate: '',
-    expiryDate: '',
-    purchaseDate: todayStr,
-    validDays: '',
-    validMonths: ''
   }
 }
 
@@ -57,32 +34,24 @@ const itemToForm = (item) => {
     unit: item.unit || '',
     price: item.price || '',
     location: item.location || '',
-    user: item.user || '',
+    user: item.owner_name || '',
     tagsStr: item.tags ? item.tags.join(', ') : '',
-    customField1: item.customFields?.field1 || '',
-    customField2: item.customFields?.field2 || '',
-    customField3: item.customFields?.field3 || '',
     remark: item.remark || '',
     batches: (item.batches || []).map(batch => ({
       quantity: batch.quantity || '',
       productionDate: batch.productionDate || '',
       expiryDate: batch.expiryDate || '',
       purchaseDate: batch.purchaseDate || '',
-      validDays: '',
-      validMonths: ''
+      validDays: batch.validDays || '',
+      validMonths: batch.validMonths || ''
     }))
   }
 }
 
-const formToItem = (form, spaceId = '') => {
+const formToItem = (form) => {
   const tags = form.tagsStr 
     ? form.tagsStr.split(/[,，]/).map(t => t.trim()).filter(t => t) 
     : []
-  
-  const customFields = {}
-  if (form.customField1) customFields.field1 = form.customField1
-  if (form.customField2) customFields.field2 = form.customField2
-  if (form.customField3) customFields.field3 = form.customField3
 
   const batches = form.batches.map(batch => {
     const quantity = parseInt(batch.quantity) || 0
@@ -90,7 +59,9 @@ const formToItem = (form, spaceId = '') => {
       quantity,
       productionDate: batch.productionDate || null,
       expiryDate: batch.expiryDate || null,
-      purchaseDate: batch.purchaseDate || null
+      purchaseDate: batch.purchaseDate || null,
+      validDays: batch.validDays || null,
+      validMonths: batch.validMonths || null
     }
   }).filter(batch => batch.quantity > 0)
 
@@ -100,12 +71,10 @@ const formToItem = (form, spaceId = '') => {
     unit: form.unit || '',
     price: form.price ? parseFloat(form.price) : null,
     location: form.location || '',
-    user: form.user || '',
+    owner_name: form.user || '',
     tags,
-    customFields: Object.keys(customFields).length > 0 ? customFields : null,
     remark: form.remark || '',
-    batches,
-    spaceId: spaceId
+    batches
   }
 }
 
@@ -115,13 +84,18 @@ const validateForm = (form) => {
     return false
   }
   
+  if (!form.batches || form.batches.length === 0) {
+    showToast('请至少添加一个有效批次')
+    return false
+  }
+  
   const validBatches = form.batches.filter(batch => {
-    const qty = parseInt(batch.quantity)
-    return qty && qty > 0
+    const qty = parseFloat(batch.quantity)
+    return !isNaN(qty) && qty > 0
   })
   
   if (validBatches.length === 0) {
-    showToast('请至少添加一个有效批次')
+    showToast('请输入有效的数量')
     return false
   }
   
@@ -141,25 +115,43 @@ const calculateExpiryDate = (productionDate, validDays, validMonths) => {
     return ''
   }
   
+  return formatDateStr(date)
+}
+
+const formatDateStr = (date) => {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
 }
 
-const loadCustomFieldLabels = async (page) => {
-  try {
-    const settings = await settingsApi.get()
-    if (settings) {
-      page.setData({
-        customField1Label: settings.customField1 || '',
-        customField2Label: settings.customField2 || '',
-        customField3Label: settings.customField3 || ''
-      })
-    }
-  } catch (e) {
-    console.error('加载自定义字段标签失败', e)
+const calculateValidDays = (productionDate, expiryDate) => {
+  if (!productionDate || !expiryDate) return null
+  const prod = new Date(productionDate)
+  const expiry = new Date(expiryDate)
+  const diffMs = expiry - prod
+  return Math.round(diffMs / (1000 * 60 * 60 * 24))
+}
+
+const autoCalcBatch = (batch) => {
+  const { productionDate, expiryDate, validDays, validMonths } = batch
+
+  if (productionDate && (validDays || validMonths) && !expiryDate) {
+    const expiry = calculateExpiryDate(productionDate, validDays, validMonths)
+    if (expiry) return { ...batch, expiryDate: expiry }
   }
+
+  if (productionDate && expiryDate && !validDays && !validMonths) {
+    const days = calculateValidDays(productionDate, expiryDate)
+    if (days !== null && days > 0) {
+      if (days % 30 === 0) {
+        return { ...batch, validMonths: String(days / 30), validDays: '' }
+      }
+      return { ...batch, validDays: String(days), validMonths: '' }
+    }
+  }
+
+  return batch
 }
 
 const handleInput = (page, e, field) => {
@@ -180,50 +172,133 @@ const handleBatchInput = (page, e, batchIndex, field) => {
     return batch
   })
   
-  page.setData({
-    'form.batches': newBatches
-  })
-  
   if (field === 'validDays' || field === 'validMonths' || field === 'productionDate') {
-    const updatedBatch = newBatches[batchIndex]
-    const expiryDate = calculateExpiryDate(updatedBatch.productionDate, updatedBatch.validDays, updatedBatch.validMonths)
-    if (expiryDate) {
-      newBatches[batchIndex] = { ...updatedBatch, expiryDate }
-      page.setData({ 'form.batches': newBatches })
+    const updated = autoCalcBatch(newBatches[batchIndex])
+    if (updated !== newBatches[batchIndex]) {
+      newBatches[batchIndex] = updated
     }
   }
-}
-
-const handleDateChange = (page, e, field) => {
-  const value = e.detail.value
-  page.setData({
-    [`form.${field}`]: value
-  })
+  
+  page.setData({ 'form.batches': newBatches })
 }
 
 const handleBatchDateChange = (page, e, batchIndex, field) => {
   const value = e.detail.value
-  const { batches } = page.data.form
-  
-  const newBatches = batches.map((batch, index) => {
-    if (index === batchIndex) {
-      return { ...batch, [field]: value }
+  const today = getTodayStr()
+  const batch = page.data.form.batches[batchIndex]
+
+  if (field === 'productionDate' && value > today) {
+    const fallback = batch.purchaseDate || ''
+    page.setData({ [`form.batches[${batchIndex}].productionDate`]: fallback })
+    showToast('生产日期不能是未来，已填为购买日期')
+    return
+  }
+
+  if (field === 'productionDate' && batch.purchaseDate && value > batch.purchaseDate) {
+    page.setData({ [`form.batches[${batchIndex}].productionDate`]: batch.purchaseDate })
+    showToast('生产日期不能晚于购买日期，已填为购买日期')
+    return
+  }
+
+  if (field === 'productionDate' && batch.expiryDate && value >= batch.expiryDate) {
+    page.setData({ [`form.batches[${batchIndex}].productionDate`]: '' })
+    showToast('生产日期不能晚于到期日')
+    return
+  }
+
+  if (field === 'expiryDate' && batch.productionDate && value <= batch.productionDate) {
+    page.setData({ [`form.batches[${batchIndex}].expiryDate`]: '' })
+    showToast('到期日不能早于生产日期')
+    return
+  }
+
+  if (field === 'purchaseDate' && value > today) {
+    page.setData({ [`form.batches[${batchIndex}].purchaseDate`]: today })
+    showToast('购买日期不能是未来，已填为今天')
+    return
+  }
+
+  if (field === 'purchaseDate' && batch.productionDate && value < batch.productionDate) {
+    page.setData({ [`form.batches[${batchIndex}].purchaseDate`]: batch.productionDate })
+    showToast('购买日期不能早于生产日期，已填为生产日期')
+    return
+  }
+
+  page.setData({ [`form.batches[${batchIndex}].${field}`]: value })
+
+  if (field === 'productionDate' || field === 'expiryDate') {
+    const updated = { ...batch, [field]: value }
+    if (updated.productionDate && updated.expiryDate && !updated.validDays && !updated.validMonths) {
+      const diff = Math.round((new Date(updated.expiryDate) - new Date(updated.productionDate)) / (1000 * 60 * 60 * 24))
+      if (diff > 0 && diff % 30 === 0) {
+        page.setData({ [`form.batches[${batchIndex}].validMonths`]: String(diff / 30), [`form.batches[${batchIndex}].validDays`]: '' })
+      } else if (diff > 0) {
+        page.setData({ [`form.batches[${batchIndex}].validDays`]: String(diff), [`form.batches[${batchIndex}].validMonths`]: '' })
+      }
     }
-    return batch
-  })
-  
-  page.setData({
-    'form.batches': newBatches
-  })
-  
-  if (field === 'productionDate') {
-    const updatedBatch = newBatches[batchIndex]
-    const expiryDate = calculateExpiryDate(updatedBatch.productionDate, updatedBatch.validDays, updatedBatch.validMonths)
-    if (expiryDate) {
-      newBatches[batchIndex] = { ...updatedBatch, expiryDate }
-      page.setData({ 'form.batches': newBatches })
+    if (field === 'productionDate' && updated.productionDate && (updated.validDays || updated.validMonths) && !updated.expiryDate) {
+      const date = new Date(updated.productionDate)
+      if (updated.validDays) {
+        date.setDate(date.getDate() + parseInt(updated.validDays))
+      } else {
+        date.setMonth(date.getMonth() + parseInt(updated.validMonths))
+      }
+      page.setData({ [`form.batches[${batchIndex}].expiryDate`]: formatDateStr(date) })
     }
   }
+}
+
+const handleClearBatchDate = (page, e) => {
+  const { field } = e.currentTarget.dataset
+  const { batchIndex } = e.currentTarget.dataset
+  page.setData({ [`form.batches[${batchIndex || 0}].${field}`]: '' })
+}
+
+const handleValidityInput = (page, e) => {
+  const value = e.detail.value
+  const num = parseInt(value)
+  if (value && (isNaN(num) || num <= 0)) {
+    page.setData({
+      'form.batches[0].validDays': '',
+      'form.batches[0].validMonths': '',
+      'form.batches[0].expiryDate': ''
+    })
+    showToast('有效期必须大于0')
+    return
+  }
+
+  const unit = page.data.validityUnit
+  const field = unit === '月' ? 'validMonths' : 'validDays'
+  const otherField = unit === '月' ? 'validDays' : 'validMonths'
+  
+  page.setData({
+    [`form.batches[0].${field}`]: value,
+    [`form.batches[0].${otherField}`]: ''
+  })
+
+  const batch = { ...page.data.form.batches[0], [field]: value, [otherField]: '' }
+  if (batch.productionDate && value) {
+    const date = new Date(batch.productionDate)
+    if (unit === '天') {
+      date.setDate(date.getDate() + num)
+    } else {
+      date.setMonth(date.getMonth() + num)
+    }
+    page.setData({ 'form.batches[0].expiryDate': formatDateStr(date) })
+  }
+}
+
+const handleToggleValidityUnit = (page) => {
+  const newUnit = page.data.validityUnit === '天' ? '月' : '天'
+  const oldField = page.data.validityUnit === '天' ? 'validDays' : 'validMonths'
+  const newField = newUnit === '天' ? 'validDays' : 'validMonths'
+  const oldValue = page.data.form.batches[0][oldField]
+
+  page.setData({
+    validityUnit: newUnit,
+    [`form.batches[0].${oldField}`]: '',
+    [`form.batches[0].${newField}`]: oldValue || ''
+  })
 }
 
 const handleCategoryChange = (page, e) => {
@@ -235,39 +310,41 @@ const handleCategoryChange = (page, e) => {
   })
 }
 
-const addBatch = (page) => {
-  const { batches } = page.data.form
-  page.setData({
-    'form.batches': [...batches, createEmptyBatch()]
-  })
-}
-
-const removeBatch = (page, batchIndex) => {
-  const { batches } = page.data.form
-  if (batches.length <= 1) {
-    showToast('至少保留一个批次')
-    return
+const prepareBatchForCopy = (batch) => {
+  let validDays = batch.validDays || null
+  let validMonths = batch.validMonths || null
+  if (!validDays && !validMonths && batch.productionDate && batch.expiryDate) {
+    const diff = Math.round((new Date(batch.expiryDate) - new Date(batch.productionDate)) / (1000 * 60 * 60 * 24))
+    if (diff > 0 && diff % 30 === 0) {
+      validMonths = String(diff / 30)
+    } else if (diff > 0) {
+      validDays = String(diff)
+    }
   }
-  const newBatches = batches.filter((_, index) => index !== batchIndex)
-  page.setData({
-    'form.batches': newBatches
-  })
+  return {
+    quantity: batch.quantity,
+    purchaseDate: null,
+    productionDate: null,
+    expiryDate: null,
+    validDays,
+    validMonths
+  }
 }
 
 module.exports = {
   CATEGORIES,
+  getTodayStr,
   createEmptyForm,
-  createEmptyBatch,
   itemToForm,
   formToItem,
   validateForm,
   calculateExpiryDate,
-  loadCustomFieldLabels,
   handleInput,
   handleBatchInput,
-  handleDateChange,
   handleBatchDateChange,
+  handleClearBatchDate,
+  handleValidityInput,
+  handleToggleValidityUnit,
   handleCategoryChange,
-  addBatch,
-  removeBatch
+  prepareBatchForCopy
 }

@@ -1,226 +1,103 @@
 <view class="container">
-  <view class="card">
-    <!-- 必填信息 -->
+  <view class="card card--form">
     <view class="form-item inline-row">
-      <view class="inline-field">
+      <view class="inline-field required-field">
         <text class="form-label">物品名称 *</text>
         <input class="form-input inline-input" placeholder="物品名称" value="{{form.name}}" bindinput="onInput" data-field="name" />
-      </view>
-      <view class="inline-field">
-        <text class="form-label">空间</text>
-        <view class="picker-wrapper">
-          <picker mode="selector" range="{{spaceOptions}}" range-key="name" value="{{spaceIndex}}" bindchange="onSpaceChange">
-            <view class="form-input picker">
-              {{spaceIndex >= 0 ? spaceOptions[spaceIndex].icon + ' ' + spaceOptions[spaceIndex].name : '选择空间'}}
-            </view>
-          </picker>
-          <text wx:if="{{spaceIndex >= 0}}" class="picker-clear" bindtap="onClearSpace">×</text>
-        </view>
       </view>
       <view class="inline-field">
         <text class="form-label">分类</text>
         <view class="picker-wrapper">
           <picker mode="selector" range="{{categories}}" range-key="name" value="{{categoryIndex}}" bindchange="onCategoryChange">
             <view class="form-input picker">
-              {{categoryIndex >= 0 ? categories[categoryIndex].icon + ' ' + categories[categoryIndex].name : '选择分类'}}
+              <text>{{categoryIndex >= 0 ? categories[categoryIndex].name : '选择分类'}}</text>
             </view>
           </picker>
           <text wx:if="{{categoryIndex >= 0}}" class="picker-clear" bindtap="onClearCategory">×</text>
         </view>
       </view>
     </view>
-
     <view class="form-item inline-row">
-      <view class="inline-field">
+      <view class="inline-field required-field">
         <text class="form-label">数量 *</text>
-        <input class="form-input inline-input" type="number" placeholder="1" value="{{form.batches[0].quantity}}" bindinput="onBatchInput" data-batch-index="0" data-field="quantity" />
+        <input class="form-input inline-input" type="number" placeholder="1" value="{{form.batches[0].quantity}}" bindinput="onBatchInput" data-field="quantity" />
       </view>
       <view class="inline-field">
         <text class="form-label">单位</text>
         <input class="form-input inline-input" placeholder="个" value="{{form.unit}}" bindinput="onInput" data-field="unit" />
       </view>
     </view>
-
-    <view class="row-3">
-      <view class="col-3">
-        <view class="form-item">
-          <text class="form-label">生产日期</text>
-          <view class="picker-wrapper">
-            <picker mode="date" value="{{form.batches[0].productionDate}}" bindchange="onBatchDateChange" data-batch-index="0" data-field="productionDate">
-              <view class="form-input picker">
-                {{form.batches[0].productionDate || '选择日期'}}
-              </view>
-            </picker>
-            <text wx:if="{{form.batches[0].productionDate}}" class="picker-clear" bindtap="onClearBatchDate" data-batch-index="0" data-field="productionDate">×</text>
+    <view class="form-item inline-row date-row">
+      <view class="inline-field">
+        <text class="form-label">生产日期</text>
+        <view class="picker-wrapper">
+          <picker mode="date" end="{{today}}" value="{{form.batches[0].productionDate}}" bindchange="onBatchDateChange" data-field="productionDate">
+            <view class="form-input picker">{{form.batches[0].productionDate || '选择'}}</view>
+          </picker>
+          <text wx:if="{{form.batches[0].productionDate}}" class="picker-clear" bindtap="onClearBatchDate" data-field="productionDate">×</text>
+        </view>
+      </view>
+      <view class="inline-field">
+        <text class="form-label">有效期</text>
+        <view class="validity-row">
+          <input class="form-input validity-input" type="number" placeholder="-" value="{{form.batches[0].validDays || form.batches[0].validMonths}}" bindinput="onValidityInput" />
+          <view class="validity-toggle" bindtap="onToggleValidityUnit">
+            <text class="validity-unit">{{validityUnit}}</text>
           </view>
         </view>
       </view>
-      <view class="col-3">
-        <view class="form-item">
-          <text class="form-label">有效期</text>
-          <input class="form-input" type="number" placeholder="天" value="{{form.batches[0].validDays}}" bindinput="onBatchInput" data-batch-index="0" data-field="validDays" />
-        </view>
-      </view>
-      <view class="col-3">
-        <view class="form-item">
-          <text class="form-label">到期日</text>
-          <view class="picker-wrapper">
-            <picker mode="date" value="{{form.batches[0].expiryDate}}" bindchange="onBatchDateChange" data-batch-index="0" data-field="expiryDate">
-              <view class="form-input picker">
-                {{form.batches[0].expiryDate || '选择日期'}}
-              </view>
-            </picker>
-            <text wx:if="{{form.batches[0].expiryDate}}" class="picker-clear" bindtap="onClearBatchDate" data-batch-index="0" data-field="expiryDate">×</text>
-          </view>
+      <view class="inline-field">
+        <text class="form-label">到期日</text>
+        <view class="picker-wrapper">
+          <picker mode="date" value="{{form.batches[0].expiryDate}}" bindchange="onBatchDateChange" data-field="expiryDate">
+            <view class="form-input picker">{{form.batches[0].expiryDate || '选择'}}</view>
+          </picker>
+          <text wx:if="{{form.batches[0].expiryDate}}" class="picker-clear" bindtap="onClearBatchDate" data-field="expiryDate">×</text>
         </view>
       </view>
     </view>
-
-    <view class="form-item">
-      <text class="form-label">购买日期</text>
-      <view class="picker-wrapper">
-        <picker mode="date" value="{{form.batches[0].purchaseDate}}" bindchange="onBatchDateChange" data-batch-index="0" data-field="purchaseDate">
-          <view class="form-input picker">
-            {{form.batches[0].purchaseDate || '今天'}}
-          </view>
-        </picker>
-        <text wx:if="{{form.batches[0].purchaseDate}}" class="picker-clear" bindtap="onClearBatchDate" data-batch-index="0" data-field="purchaseDate">×</text>
-      </view>
-    </view>
-
-    <!-- 更多选项（可折叠） -->
-    <view class="divider"></view>
-    
-    <view class="section-toggle" bindtap="onToggleMore">
-      <text class="section-title">更多选项</text>
-      <text class="toggle-arrow">{{showMore ? '▼' : '▶'}}</text>
-    </view>
-
-    <view wx:if="{{showMore}}" class="more-options">
-      <view class="row">
-        <view class="col-2">
-          <view class="form-item">
-            <text class="form-label">单价（元）</text>
-            <input class="form-input" type="digit" placeholder="选填" value="{{form.price}}" bindinput="onInput" data-field="price" />
-          </view>
-        </view>
-        <view class="col-2">
-          <view class="form-item">
-            <text class="form-label">储存位置</text>
-            <input class="form-input" placeholder="如：冰箱" value="{{form.location}}" bindinput="onInput" data-field="location" />
-          </view>
+    <view class="form-item inline-row">
+      <view class="inline-field">
+        <text class="form-label">购买日期</text>
+        <view class="picker-wrapper">
+          <picker mode="date" end="{{today}}" value="{{form.batches[0].purchaseDate}}" bindchange="onBatchDateChange" data-field="purchaseDate">
+            <view class="form-input picker">{{form.batches[0].purchaseDate || '今天'}}</view>
+          </picker>
+          <text wx:if="{{form.batches[0].purchaseDate}}" class="picker-clear" bindtap="onClearBatchDate" data-field="purchaseDate">×</text>
         </view>
       </view>
-
-      <view class="form-item">
+      <view class="inline-field">
         <text class="form-label">归属用户</text>
-        <input class="form-input" placeholder="如：妈妈、我" value="{{form.user}}" bindinput="onInput" data-field="user" />
-      </view>
-
-      <view class="form-item">
-        <text class="form-label">标签</text>
-        <input class="form-input" placeholder="多个标签用逗号分隔" value="{{form.tagsStr}}" bindinput="onInput" data-field="tagsStr" />
-      </view>
-
-      <view class="form-item" wx:if="{{customField1Label}}">
-        <text class="form-label">{{customField1Label}}</text>
-        <input class="form-input" placeholder="请输入" value="{{form.customField1}}" bindinput="onInput" data-field="customField1" />
-      </view>
-
-      <view class="form-item" wx:if="{{customField2Label}}">
-        <text class="form-label">{{customField2Label}}</text>
-        <input class="form-input" placeholder="请输入" value="{{form.customField2}}" bindinput="onInput" data-field="customField2" />
-      </view>
-
-      <view class="form-item" wx:if="{{customField3Label}}">
-        <text class="form-label">{{customField3Label}}</text>
-        <input class="form-input" placeholder="请输入" value="{{form.customField3}}" bindinput="onInput" data-field="customField3" />
-      </view>
-
-      <view class="form-item">
-        <text class="form-label">备注</text>
-        <textarea class="form-textarea" placeholder="请输入备注信息" value="{{form.remark}}" bindinput="onInput" data-field="remark" />
+        <view class="picker-wrapper">
+          <picker mode="selector" range="{{userOptions}}" value="{{userIndex}}" bindchange="onUserChange">
+            <view class="form-input picker">
+              <text>{{form.user || '选择用户'}}</text>
+            </view>
+          </picker>
+          <text wx:if="{{form.user}}" class="picker-clear" bindtap="onClearUser">×</text>
+        </view>
       </view>
     </view>
-
-    <!-- 添加更多批次 -->
-    <view class="divider"></view>
-    
-    <view class="section-toggle" bindtap="onToggleBatches">
-      <text class="section-title">添加更多批次</text>
-      <text class="toggle-arrow">{{showBatches ? '▼' : '▶'}}</text>
-    </view>
-
-    <view wx:if="{{showBatches}}">
-      <view wx:for="{{form.batches}}" wx:for-item="batch" wx:key="index" wx:if="{{index > 0}}" class="batch-card">
-        <view class="batch-header">
-          <text class="batch-title">批次 {{index + 1}}</text>
-          <text class="batch-delete" bindtap="onRemoveBatch" data-index="{{index}}">删除</text>
-        </view>
-
-        <view class="row">
-          <view class="col-2">
-            <view class="form-item">
-              <text class="form-label">数量</text>
-              <input class="form-input" type="number" placeholder="1" value="{{batch.quantity}}" bindinput="onBatchInput" data-batch-index="{{index}}" data-field="quantity" />
-            </view>
-          </view>
-          <view class="col-2">
-            <view class="form-item">
-              <text class="form-label">购买日期</text>
-              <view class="picker-wrapper">
-                <picker mode="date" value="{{batch.purchaseDate}}" bindchange="onBatchDateChange" data-batch-index="{{index}}" data-field="purchaseDate">
-                  <view class="form-input picker">
-                    {{batch.purchaseDate || '今天'}}
-                  </view>
-                </picker>
-                <text wx:if="{{batch.purchaseDate}}" class="picker-clear" bindtap="onClearBatchDate" data-batch-index="{{index}}" data-field="purchaseDate">×</text>
-              </view>
-            </view>
-          </view>
-        </view>
-
-        <view class="row">
-          <view class="col-2">
-            <view class="form-item">
-              <text class="form-label">到期日</text>
-              <view class="picker-wrapper">
-                <picker mode="date" value="{{batch.expiryDate}}" bindchange="onBatchDateChange" data-batch-index="{{index}}" data-field="expiryDate">
-                  <view class="form-input picker">
-                    {{batch.expiryDate || '选择日期'}}
-                  </view>
-                </picker>
-                <text wx:if="{{batch.expiryDate}}" class="picker-clear" bindtap="onClearBatchDate" data-batch-index="{{index}}" data-field="expiryDate">×</text>
-              </view>
-            </view>
-          </view>
-          <view class="col-2">
-            <view class="form-item">
-              <text class="form-label">生产日期</text>
-              <view class="picker-wrapper">
-                <picker mode="date" value="{{batch.productionDate}}" bindchange="onBatchDateChange" data-batch-index="{{index}}" data-field="productionDate">
-                  <view class="form-input picker">
-                    {{batch.productionDate || '选择日期'}}
-                  </view>
-                </picker>
-                <text wx:if="{{batch.productionDate}}" class="picker-clear" bindtap="onClearBatchDate" data-batch-index="{{index}}" data-field="productionDate">×</text>
-              </view>
-            </view>
-          </view>
-        </view>
-
-        <view class="form-item">
-          <text class="form-label">有效期</text>
-          <input class="form-input" type="number" placeholder="天数" value="{{batch.validDays}}" bindinput="onBatchInput" data-batch-index="{{index}}" data-field="validDays" />
-        </view>
+    <view class="form-item inline-row">
+      <view class="inline-field">
+        <text class="form-label">单价（元）</text>
+        <input class="form-input inline-input" type="digit" placeholder="选填" value="{{form.price}}" bindinput="onInput" data-field="price" />
       </view>
-
-      <view class="add-batch-btn" bindtap="onAddBatch">+ 添加批次</view>
+      <view class="inline-field">
+        <text class="form-label">储存位置</text>
+        <input class="form-input inline-input" placeholder="如：冰箱" value="{{form.location}}" bindinput="onInput" data-field="location" />
+      </view>
     </view>
-
+    <view class="form-item">
+      <text class="form-label">标签</text>
+      <input class="form-input" placeholder="多个标签用逗号分隔" value="{{form.tagsStr}}" bindinput="onInput" data-field="tagsStr" />
+    </view>
+    <view class="form-item">
+      <text class="form-label">备注</text>
+      <input class="form-input" placeholder="选填" value="{{form.remark}}" bindinput="onInput" data-field="remark" />
+    </view>
     <view class="form-actions">
-      <view class="btn btn-secondary" bindtap="onCancel">取消</view>
-      <view class="btn btn-primary" bindtap="onSubmit">保存</view>
+      <view class="btn btn-primary btn-full" bindtap="onSubmit">保存</view>
     </view>
   </view>
 </view>

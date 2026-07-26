@@ -1,34 +1,32 @@
-const { settingsApi, itemApi, spaceApi, archiveApi } = require('../../utils/db')
-const { showToast, showModal } = require('../../utils/helpers')
+const { settingsApi, itemApi, archiveApi, userApi } = require('../../utils/db')
+const { formatDate, showToast, showModal, calculateTotalQuantity, calculateTotalValue } = require('../../utils/helpers')
 
 Page({
   data: {
     settings: {
-      reminderEnabled: true,
-      reminderLevel50: true,
-      reminderLevel25: true,
-      reminderLevel10: true,
-      reminderLevel5: true,
-      reminderFrequency: 'daily',
-      reminderTime: '09:00',
       autoArchiveExpired: true,
-      autoArchiveEmpty: true,
-      customField1: '',
-      customField2: '',
-      customField3: ''
+      autoArchiveEmpty: true
     },
-    reminderLevels: [
-      { level: 50, label: '50%', color: '#FFC107' },
-      { level: 25, label: '25%', color: '#FF9800' },
-      { level: 10, label: '10%', color: '#F44336' },
-      { level: 5, label: '5%', color: '#9C27B0' }
-    ],
-    frequencyOptions: ['每天', '每周', '每月'],
-    frequencyIndex: 0
+    userInfo: null,
+    bound: false,
+    showBindSheet: false,
+    tempAvatarUrl: '',
+    tempNickName: ''
   },
 
   onLoad: function () {
+    this.loadUserInfo()
     this.loadSettings()
+  },
+
+  onShow: function () {
+    this.loadUserInfo()
+  },
+
+  loadUserInfo: async function () {
+    const userInfo = wx.getStorageSync('userInfo')
+    const bound = wx.getStorageSync('wechatBound') || false
+    this.setData({ userInfo, bound })
   },
 
   loadSettings: async function () {
@@ -36,104 +34,197 @@ Page({
       const saved = await settingsApi.get()
       if (saved) {
         const settings = { ...this.data.settings, ...saved }
-        
-        // 将 reminderFrequency 转换为索引
-        const frequencyMap = {
-          'daily': 0,
-          'weekly': 1,
-          'monthly': 2
-        }
-        const frequencyIndex = frequencyMap[settings.reminderFrequency] || 0
-        
-        this.setData({ settings, frequencyIndex })
+        this.setData({ settings })
       }
     } catch (e) {
       console.error('加载设置失败', e)
     }
   },
 
-  onReminderToggle: function (e) {
-    this.setData({
-      'settings.reminderEnabled': e.detail.value
-    })
-  },
-
-  onLevelToggle: function (e) {
-    const level = e.currentTarget.dataset.level
-    this.setData({
-      [`settings.reminderLevel${level}`]: !this.data.settings[`reminderLevel${level}`]
-    })
-  },
-
-  onFrequencyChange: function (e) {
-    const index = e.detail.value
-    const options = ['daily', 'weekly', 'monthly']
-    this.setData({
-      frequencyIndex: index,
-      'settings.reminderFrequency': options[index]
-    })
-  },
-
-  onReminderTimeChange: function (e) {
-    this.setData({
-      'settings.reminderTime': e.detail.value
-    })
-  },
-
   onAutoArchiveExpiredToggle: function (e) {
-    this.setData({
-      'settings.autoArchiveExpired': e.detail.value
-    })
+    const value = e.detail.value
+    this.setData({ 'settings.autoArchiveExpired': value })
+    this.saveSettings()
   },
 
   onAutoArchiveEmptyToggle: function (e) {
-    this.setData({
-      'settings.autoArchiveEmpty': e.detail.value
+    const value = e.detail.value
+    this.setData({ 'settings.autoArchiveEmpty': value })
+    this.saveSettings()
+  },
+
+  onUnbind: function () {
+    wx.showModal({
+      title: '解除绑定',
+      content: '解除后将恢复默认头像和昵称信息',
+      confirmColor: '#f44336',
+      success: async (res) => {
+        if (!res.confirm) return
+        const userInfo = wx.getStorageSync('userInfo') || {}
+        const nicknameOnly = { nickName: userInfo.nickName || '' }
+        wx.setStorageSync('userInfo', nicknameOnly)
+        wx.removeStorageSync('wechatBound')
+        this.setData({ userInfo: nicknameOnly, bound: false })
+        showToast('已解除绑定')
+      }
     })
   },
 
-  onCustomFieldInput: function (e) {
-    const field = e.currentTarget.dataset.field
-    this.setData({
-      [`settings.${field}`]: e.detail.value
+  onChooseAvatar: function (e) {
+    const avatarUrl = e.detail.avatarUrl
+    if (avatarUrl) {
+      this.setData({ tempAvatarUrl: avatarUrl, showBindSheet: true })
+    }
+  },
+
+  onTempNicknameInput: function (e) {
+    this.setData({ tempNickName: e.detail.value })
+  },
+
+  onCancelBind: function () {
+    this.setData({ showBindSheet: false, tempAvatarUrl: '', tempNickName: '' })
+  },
+
+  onConfirmBind: async function () {
+    const { tempAvatarUrl, tempNickName } = this.data
+    if (!tempNickName) {
+      showToast('请输入昵称')
+      return
+    }
+
+    try {
+      let avatarFileID = ''
+      if (tempAvatarUrl) {
+        const uploadRes = await wx.cloud.uploadFile({
+          cloudPath: `avatars/${Date.now()}-${Math.random().toString(36).slice(2)}.jpg`,
+          filePath: tempAvatarUrl
+        })
+        avatarFileID = uploadRes.fileID
+      }
+
+      const userInfo = { nickName: tempNickName, avatarUrl: avatarFileID }
+      wx.setStorageSync('userInfo', userInfo)
+      await userApi.set({ nickName: tempNickName, avatarUrl: avatarFileID, role: 'owner' })
+
+      this.setData({ userInfo, bound: true, showBindSheet: false, tempAvatarUrl: '', tempNickName: '' })
+      wx.setStorageSync('wechatBound', true)
+      showToast('绑定成功')
+    } catch (e) {
+      console.error('绑定失败', e)
+      showToast('绑定失败，请重试')
+    }
+  },
+
+  onEditNickname: function () {
+    const oldName = this.data.userInfo?.nickName
+    wx.showModal({
+      title: '修改昵称',
+      editable: true,
+      placeholderText: '请输入新昵称',
+      success: async (res) => {
+        if (res.confirm && res.content) {
+          const newName = res.content
+          const userInfo = { ...this.data.userInfo, nickName: newName }
+          this.setData({ userInfo })
+          wx.setStorageSync('userInfo', userInfo)
+          await userApi.set({ nickName: newName, avatarUrl: userInfo.avatarUrl || '' })
+          showToast('昵称已更新')
+        }
+      }
     })
   },
 
-  onSave: async function () {
+  saveSettings: async function () {
     try {
       await settingsApi.set(this.data.settings)
-      showToast('保存成功')
     } catch (e) {
       console.error('保存设置失败', e)
-      showToast('保存失败')
     }
   },
 
   onExportData: async function () {
     try {
       const items = await itemApi.getAll()
-      const spaces = await spaceApi.getAll()
       const archives = await archiveApi.getAll()
-      const settings = await settingsApi.get()
 
-      const data = {
-        exportTime: new Date().toISOString(),
-        version: '1.0.0',
-        items,
-        spaces,
-        archives,
-        settings
+      const escapeCSV = (val) => {
+        if (val === null || val === undefined) return ''
+        const str = String(val)
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return '"' + str.replace(/"/g, '""') + '"'
+        }
+        return str
       }
 
-      const json = JSON.stringify(data, null, 2)
-      const filePath = `${wx.env.USER_DATA_PATH}/stocktrack_backup.json`
+      const headers = ['名称', '分类', '数量', '单位', '单价', '储存位置', '归属', '标签', '生产日期', '到期日', '购买日期', '有效期天数', '有效期月数', '备注', '归档时间']
+      const rows = []
 
-      wx.getFileSystemManager().writeFileSync(filePath, json, 'utf8')
-      
+      items.forEach(item => {
+        const totalQuantity = calculateTotalQuantity(item.batches)
+        const batch = item.batches && item.batches[0] ? item.batches[0] : {}
+        rows.push([
+          escapeCSV(item.name),
+          escapeCSV(item.category),
+          totalQuantity,
+          escapeCSV(item.unit),
+          item.price || '',
+          escapeCSV(item.location),
+          escapeCSV(item.owner_name),
+          escapeCSV((item.tags || []).join(' ')),
+          formatDate(batch.productionDate),
+          formatDate(batch.expiryDate),
+          formatDate(batch.purchaseDate),
+          batch.validDays || '',
+          batch.validMonths || '',
+          escapeCSV(item.remark),
+          ''
+        ].join(','))
+      })
+
+      archives.forEach(archive => {
+        const totalQuantity = calculateTotalQuantity(archive.batches)
+        const batch = archive.batches && archive.batches[0] ? archive.batches[0] : {}
+        rows.push([
+          escapeCSV(archive.name),
+          escapeCSV(archive.category),
+          totalQuantity,
+          escapeCSV(archive.unit),
+          archive.price || '',
+          escapeCSV(archive.location),
+          escapeCSV(archive.owner_name),
+          escapeCSV((archive.tags || []).join(' ')),
+          formatDate(batch.productionDate),
+          formatDate(batch.expiryDate),
+          formatDate(batch.purchaseDate),
+          batch.validDays || '',
+          batch.validMonths || '',
+          escapeCSV(archive.remark),
+          formatDate(archive.archiveTime)
+        ].join(','))
+      })
+
+      const csv = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n')
+      const filePath = `${wx.env.USER_DATA_PATH}/stocktrack_backup.csv`
+
+      wx.getFileSystemManager().writeFileSync(filePath, csv, 'utf8')
+
       wx.showModal({
         title: '导出成功',
-        content: `数据已导出到:\n${filePath}\n\n你可以将此文件保存到本地用于备份或迁移。`,
-        showCancel: false
+        content: '数据已导出为 CSV 文件，是否通过微信分享？',
+        confirmText: '分享',
+        cancelText: '确定',
+        success: (res) => {
+          if (res.confirm) {
+            wx.shareFileMessage({
+              filePath: filePath,
+              fileName: 'stocktrack_backup.csv',
+              success: () => {},
+              fail: () => {
+                showToast('分享失败')
+              }
+            })
+          }
+        }
       })
     } catch (e) {
       console.error('导出数据失败', e)
@@ -141,61 +232,16 @@ Page({
     }
   },
 
-  onImportData: function () {
-    wx.showModal({
-      title: '导入数据',
-      content: '请选择要导入的 JSON 文件。导入将覆盖现有数据，请确保已备份。',
-      success: (res) => {
-        if (res.confirm) {
-          wx.chooseMessageFile({
-            count: 1,
-            type: 'file',
-            success: async (res) => {
-              const file = res.tempFiles[0]
-              try {
-                const json = wx.getFileSystemManager().readFileSync(file.path, 'utf8')
-                const data = JSON.parse(json)
-
-                if (!data.items || !data.spaces) {
-                  showToast('无效的文件格式')
-                  return
-                }
-
-                const confirmed = await showModal('确认导入', `将导入 ${data.items.length} 个物品和 ${data.spaces.length} 个空间，确定继续吗？`)
-                if (!confirmed) return
-
-                for (const space of data.spaces) {
-                  delete space._id
-                  delete space.createTime
-                  delete space.updateTime
-                  await spaceApi.add(space)
-                }
-
-                for (const item of data.items) {
-                  delete item._id
-                  delete item.createTime
-                  delete item.updateTime
-                  delete item.archived
-                  await itemApi.add(item)
-                }
-
-                showToast('导入成功')
-              } catch (e) {
-                console.error('导入数据失败', e)
-                showToast('导入失败')
-              }
-            },
-            fail: () => {
-              showToast('选择文件失败')
-            }
-          })
-        }
-      }
-    })
-  },
-
   onViewPrivacy: function () {
     wx.navigateTo({ url: '/pages/privacy/index' })
+  },
+
+  onViewReport: function () {
+    wx.navigateTo({ url: '/pages/report/index' })
+  },
+
+  onViewMembers: function () {
+    wx.navigateTo({ url: '/pages/members/index' })
   },
 
   onClearData: async function () {
@@ -206,11 +252,6 @@ Page({
       const items = await itemApi.getAll()
       for (const item of items) {
         await itemApi.delete(item._id)
-      }
-
-      const spaces = await spaceApi.getAll()
-      for (const space of spaces) {
-        await spaceApi.delete(space._id)
       }
 
       const archives = await archiveApi.getAll()

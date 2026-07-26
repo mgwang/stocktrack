@@ -3,11 +3,10 @@
     "pages/index/index",
     "pages/item/add",
     "pages/item/edit",
-    "pages/space/list",
-    "pages/space/add",
     "pages/report/index",
     "pages/archive/index",
     "pages/settings/index",
+    "pages/members/index",
     "pages/privacy/index"
   ],
   "window": {
@@ -30,21 +29,9 @@
         "selectedIconPath": "images/tab/stock-active.png"
       },
       {
-        "pagePath": "pages/space/list",
-        "text": "空间",
-        "iconPath": "images/tab/space.png",
-        "selectedIconPath": "images/tab/space-active.png"
-      },
-      {
-        "pagePath": "pages/report/index",
-        "text": "报表",
-        "iconPath": "images/tab/report.png",
-        "selectedIconPath": "images/tab/report-active.png"
-      },
-      {
         "pagePath": "pages/archive/index",
         "text": "归档",
-        "iconPath": "images/tab/archive.png",
+        "iconPath": "images/tab/archive-grey.png",
         "selectedIconPath": "images/tab/archive-active.png"
       },
       {
@@ -57,5 +44,6 @@
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json",
-  "cloud": true
+  "cloud": true,
+  "lazyCodeLoading": "requiredComponents"
 }

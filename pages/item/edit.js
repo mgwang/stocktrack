@@ -1,4 +1,4 @@
-const { itemApi, spaceApi } = require('../../utils/db')
+const { itemApi, archiveApi } = require('../../utils/db')
 const { 
   calculateRemainingPercentage, 
   getBatchExpiryStatus, 
@@ -8,13 +8,17 @@ const {
 } = require('../../utils/helpers')
 const { 
   CATEGORIES, 
+  getTodayStr,
   itemToForm, 
   formToItem, 
   validateForm, 
-  loadCustomFieldLabels,
   handleInput,
-  addBatch,
-  removeBatch
+  handleBatchInput,
+  handleBatchDateChange,
+  handleClearBatchDate,
+  handleValidityInput,
+  handleToggleValidityUnit,
+  handleCategoryChange
 } = require('../../utils/itemForm')
 
 Page({
@@ -23,38 +27,29 @@ Page({
     form: {},
     categories: CATEGORIES,
     categoryIndex: -1,
-    customField1Label: '',
-    customField2Label: '',
-    customField3Label: '',
     totalQuantity: 0,
     totalValue: null,
     batchStats: {},
-    spaceOptions: [],
-    spaceIndex: -1,
-    showMore: false,
-    showBatches: false
+    validityUnit: '天',
+    today: getTodayStr(),
+    userOptions: [],
+    userIndex: -1
   },
 
   onLoad: async function (options) {
-    await this.loadSpaces()
+    await this.loadMembers()
     if (options.id) {
       await this.loadItem(options.id)
     }
-    loadCustomFieldLabels(this)
   },
 
-  loadSpaces: async function () {
+  loadMembers: async function () {
     try {
-      const spaces = await spaceApi.getAll()
-      this.setData({
-        spaceOptions: spaces.map(s => ({
-          id: s._id,
-          name: s.name,
-          icon: s.icon || s.name.charAt(0)
-        }))
-      })
+      const res = await wx.cloud.database().collection('users').get()
+      const userOptions = res.data.map(u => u.nickName)
+      this.setData({ userOptions })
     } catch (e) {
-      console.error('加载空间列表失败', e)
+      console.error('加载成员列表失败', e)
     }
   },
 
@@ -69,14 +64,15 @@ Page({
       const totalQuantity = calculateTotalQuantity(item.batches)
       const totalValue = calculateTotalValue(item.price, item.batches)
       
-      const batchStats = item.batches?.map((batch, index) => ({
+      const batchStats = item.batches?.map((batch) => ({
         ...getBatchExpiryStatus(batch),
         remainingPercentage: batch.productionDate 
           ? calculateRemainingPercentage(batch.productionDate, batch.expiryDate)
           : null
       })) || []
 
-      const spaceIndex = this.data.spaceOptions.findIndex(s => s.id === item.spaceId)
+      const batch = form.batches[0] || {}
+      const unit = batch.validMonths ? '月' : '天'
       
       this.setData({
         item,
@@ -85,7 +81,8 @@ Page({
         totalQuantity,
         totalValue,
         batchStats,
-        spaceIndex
+        validityUnit: unit,
+        userIndex: form.user ? this.data.userOptions.indexOf(form.user) : -1
       })
     } catch (e) {
       console.error('加载物品失败', e)
@@ -102,159 +99,47 @@ Page({
     }
   },
 
-  onSpaceChange: function (e) {
-    const index = e.detail.value
-    this.setData({ spaceIndex: index })
-  },
-
-  onClearSpace: function () {
-    this.setData({ spaceIndex: -1 })
-  },
-
   onClearCategory: function () {
     this.setData({ categoryIndex: -1, 'form.category': '' })
   },
 
   onCategoryChange: function (e) {
+    handleCategoryChange(this, e)
+  },
+
+  onUserChange: function (e) {
     const index = e.detail.value
-    const category = CATEGORIES[index]
     this.setData({
-      categoryIndex: index,
-      'form.category': category.id
+      userIndex: index,
+      'form.user': this.data.userOptions[index] || ''
     })
+  },
+
+  onClearUser: function () {
+    this.setData({ userIndex: -1, 'form.user': '' })
   },
 
   onBatchInput: function (e) {
-    const { batchIndex, field } = e.currentTarget.dataset
-    const value = e.detail.value
-    const { batches } = this.data.form
-    
-    const newBatches = batches.map((batch, index) => {
-      if (index === parseInt(batchIndex)) {
-        const updated = { ...batch, [field]: value }
-        
-        if ((field === 'validDays' || field === 'validMonths' || field === 'productionDate') && updated.productionDate) {
-          const prod = new Date(updated.productionDate)
-          let expiry = new Date(prod)
-          
-          if (updated.validDays) {
-            expiry.setDate(expiry.getDate() + parseInt(updated.validDays))
-          } else if (updated.validMonths) {
-            expiry.setMonth(expiry.getMonth() + parseInt(updated.validMonths))
-          } else {
-            return updated
-          }
-          
-          const year = expiry.getFullYear()
-          const month = String(expiry.getMonth() + 1).padStart(2, '0')
-          const day = String(expiry.getDate()).padStart(2, '0')
-          return { ...updated, expiryDate: `${year}-${month}-${day}` }
-        }
-        
-        return updated
-      }
-      return batch
-    })
-    
-    const totalQuantity = calculateTotalQuantity(newBatches)
-    const totalValue = calculateTotalValue(this.data.form.price, newBatches)
-    
-    const batchStats = newBatches.map((batch) => ({
-      ...getBatchExpiryStatus(batch),
-      remainingPercentage: batch.productionDate 
-        ? calculateRemainingPercentage(batch.productionDate, batch.expiryDate)
-        : null
-    }))
-    
-    this.setData({ 
-      'form.batches': newBatches,
-      totalQuantity,
-      totalValue,
-      batchStats
-    })
+    handleBatchInput(this, e, 0, e.currentTarget.dataset.field)
+    this.updateStats()
   },
 
   onBatchDateChange: function (e) {
-    const { batchIndex, field } = e.currentTarget.dataset
-    const value = e.detail.value
-    const { batches } = this.data.form
-    
-    const newBatches = batches.map((batch, index) => {
-      if (index === parseInt(batchIndex)) {
-        const updated = { ...batch, [field]: value }
-        
-        if (field === 'productionDate' && updated.productionDate) {
-          const prod = new Date(updated.productionDate)
-          let expiry = new Date(prod)
-          
-          if (updated.validDays) {
-            expiry.setDate(expiry.getDate() + parseInt(updated.validDays))
-          } else if (updated.validMonths) {
-            expiry.setMonth(expiry.getMonth() + parseInt(updated.validMonths))
-          } else {
-            return updated
-          }
-          
-          const year = expiry.getFullYear()
-          const month = String(expiry.getMonth() + 1).padStart(2, '0')
-          const day = String(expiry.getDate()).padStart(2, '0')
-          return { ...updated, expiryDate: `${year}-${month}-${day}` }
-        }
-        
-        return updated
-      }
-      return batch
-    })
-    
-    const totalQuantity = calculateTotalQuantity(newBatches)
-    const totalValue = calculateTotalValue(this.data.form.price, newBatches)
-    
-    const batchStats = newBatches.map((batch) => ({
-      ...getBatchExpiryStatus(batch),
-      remainingPercentage: batch.productionDate 
-        ? calculateRemainingPercentage(batch.productionDate, batch.expiryDate)
-        : null
-    }))
-    
-    this.setData({ 
-      'form.batches': newBatches,
-      totalQuantity,
-      totalValue,
-      batchStats
-    })
+    handleBatchDateChange(this, e, 0, e.currentTarget.dataset.field)
+    this.updateStats()
   },
 
   onClearBatchDate: function (e) {
-    const { batchIndex, field } = e.currentTarget.dataset
-    const { batches } = this.data.form
-    
-    const newBatches = batches.map((batch, index) => {
-      if (index === parseInt(batchIndex)) {
-        return { ...batch, [field]: '' }
-      }
-      return batch
-    })
-    
-    this.setData({ 'form.batches': newBatches })
+    handleClearBatchDate(this, e)
   },
 
-  onToggleMore: function () {
-    this.setData({ showMore: !this.data.showMore })
-  },
-
-  onToggleBatches: function () {
-    this.setData({ showBatches: !this.data.showBatches })
-  },
-
-  onAddBatch: function () {
-    addBatch(this)
+  onValidityInput: function (e) {
+    handleValidityInput(this, e)
     this.updateStats()
   },
 
-  onRemoveBatch: function (e) {
-    const batchIndex = parseInt(e.currentTarget.dataset.index)
-    removeBatch(this, batchIndex)
-    this.updateStats()
+  onToggleValidityUnit: function () {
+    handleToggleValidityUnit(this)
   },
 
   updateStats: function () {
@@ -276,10 +161,13 @@ Page({
     if (!validateForm(this.data.form)) return
 
     try {
-      const { item, form, spaceOptions, spaceIndex } = this.data
-      const spaceId = spaceIndex >= 0 ? spaceOptions[spaceIndex].id : ''
-      const itemData = formToItem(form, spaceId)
-      
+      const { item, form } = this.data
+      const itemData = formToItem(form)
+      const userInfo = wx.getStorageSync('userInfo')
+      if (userInfo && userInfo.avatarUrl) {
+        itemData.avatarUrl = userInfo.avatarUrl
+      }
+
       await itemApi.update(item._id, itemData)
       showToast('更新成功')
       wx.navigateBack()
@@ -289,43 +177,27 @@ Page({
     }
   },
 
-  onArchive: async function () {
-    const confirmed = await new Promise(resolve => {
-      wx.showModal({
-        title: '确认归档',
-        content: '确定要将此物品归档吗？归档后可以在归档页面查看和重新导入。',
-        success: res => resolve(res.confirm)
-      })
-    })
-    if (!confirmed) return
-
-    try {
-      await itemApi.archive(this.data.item._id)
-      showToast('归档成功')
-      wx.navigateBack()
-    } catch (e) {
-      console.error('归档失败', e)
-      showToast('归档失败，请重试')
-    }
+  onCancel: function () {
+    wx.navigateBack()
   },
 
-  onDelete: async function () {
-    const confirmed = await new Promise(resolve => {
-      wx.showModal({
-        title: '确认删除',
-        content: '确定要删除此物品吗？此操作不可恢复。',
-        success: res => resolve(res.confirm)
-      })
+  onArchive: async function () {
+    wx.showModal({
+      title: '确认归档',
+      content: '归档后物品将移至归档列表，确定归档？',
+      confirmColor: '#e74c3c',
+      success: async (res) => {
+        if (!res.confirm) return
+        try {
+          const { item } = this.data
+          await itemApi.archive(item._id)
+          showToast('已归档')
+          wx.navigateBack()
+        } catch (e) {
+          console.error('归档失败', e)
+          showToast('归档失败，请重试')
+        }
+      }
     })
-    if (!confirmed) return
-
-    try {
-      await itemApi.delete(this.data.item._id)
-      showToast('删除成功')
-      wx.navigateBack()
-    } catch (e) {
-      console.error('删除失败', e)
-      showToast('删除失败，请重试')
-    }
   }
 })

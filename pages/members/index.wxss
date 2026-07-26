@@ -1,0 +1,78 @@
+.card {
+  background: #fff;
+  border-radius: 16rpx;
+  border: 1rpx solid #e8e8e8;
+  overflow: hidden;
+}
+
+.member-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx;
+  gap: 16rpx;
+}
+
+.member-item + .member-item {
+  border-top: 1rpx solid #f0f0f0;
+}
+
+.member-avatar {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: #e3f2fd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.member-avatar-text {
+  font-size: 28rpx;
+  color: #1565c0;
+  font-weight: 600;
+}
+
+.member-name {
+  flex: 1;
+  font-size: 30rpx;
+  color: #333;
+}
+
+.member-actions {
+  display: flex;
+  gap: 12rpx;
+  align-items: center;
+}
+
+.member-action-btn {
+  width: 48rpx;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.member-action-icon {
+  width: 32rpx;
+  height: 32rpx;
+}
+
+.member-owner-tag {
+  font-size: 24rpx;
+  color: #999;
+}
+
+.empty-state {
+  padding: 80rpx 0;
+  text-align: center;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #999;
+}
+
+.add-section {
+  margin-top: 32rpx;
+}

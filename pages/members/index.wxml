@@ -1,0 +1,26 @@
+<view class="container">
+  <view class="card">
+    <view wx:if="{{members.length === 0}}" class="empty-state">
+      <text class="empty-text">暂未添加成员</text>
+    </view>
+
+    <view wx:for="{{members}}" wx:key="_id" class="member-item" wx:if="{{item.role !== 'owner'}}">
+      <view class="member-avatar">
+        <text class="member-avatar-text">{{item.nickName[0]}}</text>
+      </view>
+      <text class="member-name">{{item.nickName}}</text>
+      <view class="member-actions">
+        <view class="member-action-btn" bindtap="onEditMember" data-id="{{item._id}}" data-name="{{item.nickName}}">
+          <image class="member-action-icon" src="/images/icons/edit.png" mode="aspectFit" />
+        </view>
+        <view class="member-action-btn" bindtap="onDeleteMember" data-id="{{item._id}}" data-name="{{item.nickName}}">
+          <image class="member-action-icon" src="/images/icons/close-red.png" mode="aspectFit" />
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="add-section">
+    <view class="btn btn-primary btn-full" bindtap="onAddMember">+ 添加成员</view>
+  </view>
+</view>

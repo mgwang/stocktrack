@@ -1,68 +1,103 @@
 <view class="container">
   <view class="header">
-    <text class="page-title">归档管理</text>
-    <view class="batch-btn" wx:if="{{archives.length > 0}}" bindtap="onBatchMode">
-      <text>{{batchMode ? '取消' : '批量'}}</text>
+    <view class="search-row">
+      <view class="search-bar">
+        <image class="search-icon" src="/images/icons/search.png" mode="aspectFit" />
+        <input class="search-input" placeholder="搜索归档物品" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" />
+        <view class="search-filter" catchtap="onToggleFilter">
+          <image class="search-filter-icon" src="/images/icons/filter.png" mode="aspectFit" />
+          <text wx:if="{{activeFilterCount > 0}}" class="search-filter-badge">{{activeFilterCount}}</text>
+        </view>
+      </view>
+      <view class="batch-mode-btn {{batchMode ? 'active' : ''}}" bindtap="onToggleBatchMode">
+        <view wx:if="{{!batchMode}}" class="manage-checkbox"></view>
+        <text wx:else class="batch-mode-text">取消</text>
+      </view>
     </view>
   </view>
-
-  <!-- debug bar removed -->
-
-  <view class="search-bar">
-    <input class="search-input" placeholder="搜索归档物品" value="{{keyword}}" bindinput="onSearchInput" bindconfirm="onSearch" />
-    <text class="search-icon" bindtap="onSearch">🔍</text>
+  <view class="filter-panel" wx:if="{{showFilter}}">
+    <view class="filter-section">
+      <text class="filter-title">用户</text>
+      <view class="filter-tags">
+        <view wx:for="{{filterOptions.users}}" wx:key="value" class="filter-tag {{item._selected ? 'active' : ''}}" bindtap="onToggleFilterOption" data-type="user" data-value="{{item.value}}">{{item.name || item.value}}</view>
+      </view>
+    </view>
+    <view class="filter-section">
+      <text class="filter-title">分类</text>
+      <view class="filter-tags">
+        <view wx:for="{{filterOptions.categories}}" wx:key="id" class="filter-tag {{item._selected ? 'active' : ''}}" bindtap="onToggleFilterOption" data-type="category" data-value="{{item.id}}">{{item.name}}</view>
+      </view>
+    </view>
+    <view class="filter-section">
+      <text class="filter-title">储存位置</text>
+      <view class="filter-tags">
+        <view wx:for="{{filterOptions.locations}}" wx:key="value" class="filter-tag {{item._selected ? 'active' : ''}}" bindtap="onToggleFilterOption" data-type="location" data-value="{{item.value}}">{{item.name || item.value}}</view>
+      </view>
+    </view>
+    <view class="filter-section">
+      <text class="filter-title">标签</text>
+      <view class="filter-tags">
+        <view wx:for="{{filterOptions.tags}}" wx:key="value" class="filter-tag {{item._selected ? 'active' : ''}}" bindtap="onToggleFilterOption" data-type="tag" data-value="{{item.value}}">{{item.name || item.value}}</view>
+      </view>
+    </view>
+    <view class="filter-actions">
+      <view class="filter-clear" bindtap="onClearFilter">清除</view>
+      <view class="filter-apply" bindtap="onApplyFilter">完成</view>
+    </view>
   </view>
-
-  <!-- filter bar removed per UI update -->
+  <view class="filter-backdrop" wx:if="{{showFilter}}" bindtap="onToggleFilter"></view>
 
   <view class="archive-list" wx:if="{{archives.length > 0}}">
-    <view wx:for="{{archives}}" wx:for-item="archive" wx:key="_id" class="archive-card {{archive.selected ? 'selected' : ''}}" bindtap="onArchiveTap" data-id="{{archive._id}}">
-      <view class="checkbox" wx:if="{{batchMode}}" catchtap="onToggleSelect" data-id="{{archive._id}}">
-        <view class="checkbox-inner {{archive.selected ? 'checked' : ''}}">
-          <text wx:if="{{archive.selected}}">✓</text>
+    <view wx:for="{{archives}}" wx:for-item="archive" wx:key="_id" class="archive-card {{archive._selected ? 'selected' : ''}}" bindtap="onArchiveTap" data-id="{{archive._id}}">
+      <view class="batch-checkbox" wx:if="{{batchMode}}" catchtap="onToggleSelect" data-id="{{archive._id}}">
+        <view class="checkbox-inner {{archive._selected ? 'checked' : ''}}">
+          <text wx:if="{{archive._selected}}">✓</text>
         </view>
       </view>
-      <view class="archive-icon">{{getCategoryInfo(archive.category).icon}}</view>
-      <view class="archive-info">
-          <view class="archive-header">
-            <view class="archive-title">
-              <text class="archive-name">{{archive.name}}</text>
-              <text wx:if="{{archive.user}}" class="archive-user">👤 {{archive.user}}</text>
-            </view>
-            <text class="archive-quantity">{{archive.totalQuantity}}{{archive.unit || ''}}</text>
-          </view>
-          <view class="archive-meta">
-            <text class="archive-category">{{getCategoryInfo(archive.category).name}}</text>
-            <text class="archive-location" wx:if="{{archive.location}}">📍 {{archive.location}}</text>
-          </view>
-          <view class="archive-tags" wx:if="{{archive.tags && archive.tags.length > 0}}">
-            <text wx:for="{{archive.tags}}" wx:for-item="tag" wx:key="*this" class="tag">{{tag}}</text>
-          </view>
-        <view class="archive-date">
-          <text class="archive-time">归档于 {{formatDateTime(archive.archiveTime)}}</text>
+      <view class="archive-content">
+        <text class="archive-name">{{archive.name}}</text>
+        <view class="user-badge" wx:if="{{archive.owner_name}}">
+          <image class="user-badge-avatar" wx:if="{{archive.owner_name === currentUserName && currentUserAvatar}}" src="{{currentUserAvatar}}" mode="aspectFill" />
+          <text wx:else>{{archive.owner_name[0]}}</text>
         </view>
+        <text class="archive-qty">{{archive.totalQuantity}}{{archive.unit || ''}}</text>
+        <text class="archive-status {{archive.expiryStatus.status}}">{{archive.expiryStatus.label}}</text>
+        <text class="archive-meta">{{getCategoryInfo(archive.category).name}}</text>
+        <text class="archive-location" wx:if="{{archive.location}}">{{archive.location}}</text>
+        <text class="archive-tag" wx:for="{{archive.tags}}" wx:for-item="tag" wx:key="*this" wx:if="{{index < 1}}">{{tag}}</text>
       </view>
-      <view class="archive-actions">
-        <view class="action-btn restore" catchtap="onRestore" data-id="{{archive._id}}">
-          <text>重新导入</text>
-        </view>
-        <view class="action-btn delete" catchtap="onDelete" data-id="{{archive._id}}">
-          <text>删除</text>
+      <view class="archive-right" wx:if="{{!batchMode}}">
+        <text class="archive-date">{{formatDate(archive.archiveTime)}}</text>
+        <view class="archive-actions">
+          <view class="action-btn-icon" catchtap="onRestore" data-id="{{archive._id}}">
+            <image class="action-icon" src="/images/icons/redo-green.png" mode="aspectFit" />
+          </view>
+          <view class="action-btn-icon delete" catchtap="onDelete" data-id="{{archive._id}}">
+            <image class="action-icon" src="/images/icons/close-red.png" mode="aspectFit" />
+          </view>
         </view>
       </view>
     </view>
   </view>
 
   <view class="empty-state" wx:else>
-    <text class="empty-icon">📦</text>
     <text class="empty-text">暂无归档物品</text>
   </view>
 
-  <view class="batch-actions" wx:if="{{batchMode && selectedIds.length > 0}}">
-    <view class="batch-info">已选择 {{selectedIds.length}} 项</view>
-    <view class="batch-btns">
-      <view class="btn-primary" bindtap="onBatchRestore">批量重新导入</view>
-      <view class="btn-danger" bindtap="onBatchDelete">批量删除</view>
+  <view class="batch-bar" wx:if="{{batchMode && archives.length > 0}}">
+    <view class="batch-bar-left">
+      <view class="batch-select-all" bindtap="onSelectAll">
+        <view class="checkbox-inner batch-checkbox-inner {{selectedIds.length === archives.length && archives.length > 0 ? 'checked' : ''}}">
+          <text wx:if="{{selectedIds.length === archives.length && archives.length > 0}}">✓</text>
+        </view>
+        <text class="batch-select-text">全选</text>
+      </view>
+      <text class="batch-count">已选 {{selectedIds.length}} 项</text>
+    </view>
+    <view class="batch-bar-right">
+      <view class="batch-btn update" bindtap="onBatchUpdateOwner">修改</view>
+      <view class="batch-btn restore" bindtap="onBatchRestore">重新导入</view>
+      <view class="batch-btn delete" bindtap="onBatchDelete">删除</view>
     </view>
   </view>
 </view>

@@ -1,6 +1,6 @@
-const { itemApi, spaceApi } = require('../../utils/db')
+const { itemApi } = require('../../utils/db')
 const { CATEGORIES } = require('../../utils/categories')
-const { calculateRemainingPercentage, getExpiryStatus, getCategoryInfo, getItemExpiryStatus, analyzeBatchStats, getEarliestExpiryBatch } = require('../../utils/helpers')
+const { calculateRemainingPercentage, getCategoryInfo, getItemExpiryStatus, getEarliestExpiryBatch } = require('../../utils/helpers')
 
 Page({
   data: {
@@ -11,7 +11,6 @@ Page({
     },
     categoryStats: [],
     expiryDistribution: [],
-    spaceStats: [],
     expiringItems: []
   },
 
@@ -43,7 +42,6 @@ Page({
       this.calculateSummary(processedItems)
       this.calculateCategoryStats(processedItems)
       this.calculateExpiryDistribution(processedItems)
-      this.calculateSpaceStats(processedItems)
       this.getExpiringItems(processedItems)
     } catch (e) {
       console.error('加载统计数据失败', e)
@@ -121,23 +119,6 @@ Page({
     this.setData({ expiryDistribution: distribution })
   },
 
-  calculateSpaceStats: async function (items) {
-    const spaces = await spaceApi.getAll()
-    
-    const stats = spaces.map(space => {
-      const count = items.filter(item => item.spaceId === space._id).length
-      return { ...space, count }
-    }).filter(space => space.count > 0)
-
-    const total = stats.reduce((sum, s) => sum + s.count, 0)
-    const statsWithPercentage = stats.map(s => ({
-      ...s,
-      percentage: total > 0 ? Math.round((s.count / total) * 100) : 0
-    }))
-
-    this.setData({ spaceStats: statsWithPercentage })
-  },
-
   getExpiringItems: function (items) {
     const expiring = items
       .filter(item => {
@@ -156,6 +137,5 @@ Page({
     wx.navigateTo({ url: `/pages/item/edit?id=${id}` })
   },
 
-  getCategoryInfo,
-  getExpiryStatus
+  getCategoryInfo
 })
