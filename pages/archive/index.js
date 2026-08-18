@@ -1,6 +1,6 @@
-const { archiveApi, itemApi } = require('../../utils/db')
+const { archiveApi, itemApi, userApi } = require('../../utils/db')
 const { formatDate, getCategoryInfo, showToast, showModal, calculateTotalQuantity, getItemExpiryStatus } = require('../../utils/helpers')
-const { prepareBatchForCopy } = require('../../utils/itemForm')
+const { prepareBatchForCopy, pickBatchForCopy } = require('../../utils/itemForm')
 const { buildFilterOptions, applyFilters, toggleFilterOption, updateFilterCount, clearFilter, toggleBatchMode, toggleSelect, selectAll } = require('../../utils/listHelper')
 
 Page({
@@ -34,9 +34,6 @@ Page({
     if (userInfo.avatarUrl !== this.data.currentUserAvatar || userInfo.nickName !== this.data.currentUserName) {
       this.setData({ currentUserAvatar: userInfo.avatarUrl || '', currentUserName: userInfo.nickName || '' })
     }
-  },
-
-  onShow: function () {
     this.loadArchives()
   },
 
@@ -119,8 +116,7 @@ Page({
 
       const copyItem = {
         ...archive,
-        batches: (archive.batches || []).map(batch => {
-          const prepared = prepareBatchForCopy(batch)
+        batches: pickBatchForCopy(archive.batches).map(prepared => {
           const qty = parseInt(prepared.quantity) || 0
           return { ...prepared, quantity: qty > 0 ? qty : 1 }
         })
@@ -167,8 +163,8 @@ Page({
       return
     }
     try {
-      const res = await wx.cloud.database().collection('users').get()
-      const names = res.data.map(u => u.nickName)
+      const users = await userApi.getAll()
+      const names = users.map(u => u.nickName)
       wx.showActionSheet({
         itemList: ['归属人', '标签', '备注'],
         success: (sheetRes) => {
@@ -179,10 +175,13 @@ Page({
               itemList: names,
               success: async (nameRes) => {
                 const newName = names[nameRes.tapIndex]
+                // owner_id 规则与主页批量改归属一致：登录用户用 openid，成员用 _id
+                const user = users[nameRes.tapIndex]
+                const newOwnerId = user ? (user.openid || user._id) : ''
                 const confirmed = await showModal('批量修改归属', `确定将选中的 ${this.data.selectedIds.length} 件物品归属改为"${newName}"吗？`)
                 if (!confirmed) return
                 for (const id of this.data.selectedIds) {
-                  await archiveApi.update(id, { owner_name: newName })
+                  await archiveApi.update(id, { owner_name: newName, owner_id: newOwnerId })
                 }
                 showToast(`已更新 ${this.data.selectedIds.length} 件物品归属`)
                 this.setData({ batchMode: false, selectedIds: [] })
@@ -249,13 +248,15 @@ Page({
 
         const copyItem = {
           ...archive,
-          batches: (archive.batches || []).map(prepareBatchForCopy)
+          batches: pickBatchForCopy(archive.batches)
         }
 
         delete copyItem._id
         delete copyItem.createTime
         delete copyItem.archiveTime
         copyItem.archived = false
+        // remove reserved fields that cause invalid param errors (e.g. _openid)
+        if (copyItem._openid) delete copyItem._openid
 
         await itemApi.add(copyItem)
         await archiveApi.delete(id)

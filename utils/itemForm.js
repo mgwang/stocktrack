@@ -14,6 +14,7 @@ const createEmptyForm = () => {
     price: '',
     location: '',
     user: '',
+    ownerId: '',
     tagsStr: '',
     remark: '',
     batches: [{
@@ -35,6 +36,7 @@ const itemToForm = (item) => {
     price: item.price || '',
     location: item.location || '',
     user: item.owner_name || '',
+    ownerId: item.owner_id || '',
     tagsStr: item.tags ? item.tags.join(', ') : '',
     remark: item.remark || '',
     batches: (item.batches || []).map(batch => ({
@@ -72,6 +74,7 @@ const formToItem = (form) => {
     price: form.price ? parseFloat(form.price) : null,
     location: form.location || '',
     owner_name: form.user || '',
+    owner_id: form.ownerId || '',
     tags,
     remark: form.remark || '',
     batches
@@ -331,8 +334,22 @@ const prepareBatchForCopy = (batch) => {
   }
 }
 
+// 单批次模型防御：即使数据中意外出现多批次，也只取最早到期的一条批次，避免产生表单不可见的隐藏批次
+const pickBatchForCopy = (batches) => {
+  const list = Array.isArray(batches) ? batches.filter(Boolean) : []
+  if (list.length === 0) return []
+  const earliest = list.reduce((a, b) => {
+    const da = a.expiryDate || '9999-12-31'
+    const dbv = b.expiryDate || '9999-12-31'
+    return da <= dbv ? a : b
+  })
+  return [prepareBatchForCopy(earliest)]
+}
+
 module.exports = {
   CATEGORIES,
+  prepareBatchForCopy,
+  pickBatchForCopy,
   getTodayStr,
   createEmptyForm,
   itemToForm,
@@ -345,6 +362,5 @@ module.exports = {
   handleClearBatchDate,
   handleValidityInput,
   handleToggleValidityUnit,
-  handleCategoryChange,
-  prepareBatchForCopy
+  handleCategoryChange
 }

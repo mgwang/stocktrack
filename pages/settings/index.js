@@ -1,4 +1,4 @@
-const { settingsApi, itemApi, archiveApi, userApi } = require('../../utils/db')
+const { settingsApi, itemApi, archiveApi, userApi, ownerApi } = require('../../utils/db')
 const { formatDate, showToast, showModal, calculateTotalQuantity, calculateTotalValue } = require('../../utils/helpers')
 
 Page({
@@ -9,9 +9,11 @@ Page({
     },
     userInfo: null,
     bound: false,
+    loginOpenid: '',
     showBindSheet: false,
     tempAvatarUrl: '',
-    tempNickName: ''
+    tempNickName: '',
+    oldCloudNickName: ''
   },
 
   onLoad: function () {
@@ -70,10 +72,66 @@ Page({
     })
   },
 
+  // 绑定入口：点击「绑定微信」时先主动弹出隐私授权（wx.requirePrivacyAuthorize），
+  // 用户同意后再走 login 云函数确立身份（openid），头像昵称由用户在弹窗内通过官方推荐组件选择：
+  // button open-type="chooseAvatar" 选微信头像 + input type="nickname" 填微信昵称
+  // （wx.getUserProfile 已被微信回收，只会返回灰色默认头像和「微信用户」，不再使用）
+  onShowBindSheet: async function () {
+    // 第一步：弹出隐私协议授权。已同意过则直接通过，不会再弹，后面选头像时也不再重复弹
+    const agreed = await new Promise((resolve) => {
+      if (!wx.requirePrivacyAuthorize) return resolve(true)
+      wx.requirePrivacyAuthorize({
+        success: () => resolve(true),
+        fail: () => resolve(false)
+      })
+    })
+    if (!agreed) {
+      showToast('需同意隐私协议后才能绑定微信')
+      return
+    }
+
+    try {
+      wx.showLoading({ title: '微信授权中...', mask: true })
+      const loginRes = await wx.cloud.callFunction({ name: 'login' })
+      wx.hideLoading()
+      const openid = loginRes && loginRes.result && loginRes.result.openid
+      if (!openid) {
+        showToast('微信授权失败，请重试')
+        return
+      }
+      const localUser = this.data.userInfo || {}
+      const state = {
+        loginOpenid: openid,
+        showBindSheet: true,
+        // 始终不预填头像——显示绿圈昵称首字，由用户点击 chooseAvatar 自行选择
+        tempAvatarUrl: '',
+        tempNickName: localUser.nickName || '',
+        oldCloudNickName: ''
+      }
+
+      // 只从云端取昵称用于预填（绿圈首字 + 输入框），不取头像
+      try {
+        const cloudUser = await userApi.get()
+        if (cloudUser && openid && cloudUser.openid === openid) {
+          state.oldCloudNickName = cloudUser.nickName || ''
+          if (!state.tempNickName && cloudUser.nickName) state.tempNickName = cloudUser.nickName
+        }
+      } catch (cloudErr) {
+        console.log('未读取到云端用户资料，使用本地数据', cloudErr)
+      }
+
+      this.setData(state)
+    } catch (e) {
+      wx.hideLoading()
+      console.error('微信授权登录失败', e)
+      showToast('微信授权失败，请重试')
+    }
+  },
+
   onChooseAvatar: function (e) {
     const avatarUrl = e.detail.avatarUrl
     if (avatarUrl) {
-      this.setData({ tempAvatarUrl: avatarUrl, showBindSheet: true })
+      this.setData({ tempAvatarUrl: avatarUrl })
     }
   },
 
@@ -82,15 +140,31 @@ Page({
   },
 
   onCancelBind: function () {
-    this.setData({ showBindSheet: false, tempAvatarUrl: '', tempNickName: '' })
+    this.setData({ showBindSheet: false, tempAvatarUrl: '', tempNickName: '', oldCloudNickName: '' })
   },
 
   onConfirmBind: async function () {
-    const { tempAvatarUrl, tempNickName } = this.data
+    const { tempAvatarUrl, tempNickName, loginOpenid, oldCloudNickName } = this.data
+    if (!loginOpenid) {
+      showToast('请先完成微信授权')
+      return
+    }
     if (!tempNickName) {
       showToast('请输入昵称')
       return
     }
+
+    // 昵称查重：不允许与已有成员同名，否则改昵称时会把该成员名下物品的 owner_name 一起改掉
+    try {
+      const existing = await userApi.getByName(tempNickName)
+      if (existing) {
+        const currentUser = await userApi.get()
+        if (!currentUser || existing._id !== currentUser._id) {
+          showToast('该昵称已被其他成员使用')
+          return
+        }
+      }
+    } catch (e) { /* 查重失败不阻塞流程 */ }
 
     try {
       let avatarFileID = ''
@@ -106,9 +180,19 @@ Page({
       wx.setStorageSync('userInfo', userInfo)
       await userApi.set({ nickName: tempNickName, avatarUrl: avatarFileID, role: 'owner' })
 
-      this.setData({ userInfo, bound: true, showBindSheet: false, tempAvatarUrl: '', tempNickName: '' })
+      // 昵称变更时按 owner_id（当前用户 openid）同步 items + archives 的 owner_name
+      // 不再用字符串匹配——owner_id 是稳定唯一标识，不会串号
+      if (oldCloudNickName && oldCloudNickName !== tempNickName) {
+        try {
+          await ownerApi.rename(loginOpenid, tempNickName)
+        } catch (syncErr) {
+          console.error('同步归属用户名失败', syncErr)
+        }
+      }
+
+      this.setData({ userInfo, bound: true, showBindSheet: false, tempAvatarUrl: '', tempNickName: '', oldCloudNickName: '' })
       wx.setStorageSync('wechatBound', true)
-      showToast('绑定成功')
+      showToast('登录成功')
     } catch (e) {
       console.error('绑定失败', e)
       showToast('绑定失败，请重试')
@@ -116,19 +200,50 @@ Page({
   },
 
   onEditNickname: function () {
-    const oldName = this.data.userInfo?.nickName
+    const current = this.data.userInfo || {}
+    const oldName = current.nickName || ''
     wx.showModal({
       title: '修改昵称',
       editable: true,
+      content: oldName,
       placeholderText: '请输入新昵称',
       success: async (res) => {
-        if (res.confirm && res.content) {
-          const newName = res.content
-          const userInfo = { ...this.data.userInfo, nickName: newName }
-          this.setData({ userInfo })
-          wx.setStorageSync('userInfo', userInfo)
-          await userApi.set({ nickName: newName, avatarUrl: userInfo.avatarUrl || '' })
-          showToast('昵称已更新')
+        if (!res.confirm || !res.content) return
+        const newName = res.content.trim()
+        if (!newName || newName === oldName) return
+
+        // 昵称查重：不允许与已有成员同名，否则改昵称时会把该成员名下物品的 owner_name 一起改掉
+        try {
+          const existing = await userApi.getByName(newName)
+          if (existing) {
+            const currentUser = await userApi.get()
+            if (!currentUser || existing._id !== currentUser._id) {
+              showToast('该昵称已被其他成员使用')
+              return
+            }
+          }
+        } catch (e) { /* 查重失败不阻塞流程 */ }
+
+        const userInfo = { ...current, nickName: newName }
+        this.setData({ userInfo })
+        wx.setStorageSync('userInfo', userInfo)
+
+        // 同步云端：无论是否绑定微信，只要云端存在当前 openid 的用户记录，
+        // 就更新昵称并按 owner_id 同步 items/archives 的归属名
+        // （_openid 是数据库权限标识，owner_id 是归属标识，两者是不同概念）
+        try {
+          const currentUser = await userApi.get()
+          if (currentUser && currentUser.openid) {
+            await userApi.set({ nickName: newName, avatarUrl: userInfo.avatarUrl || '' })
+            const synced = await ownerApi.rename(currentUser.openid, newName)
+            showToast(synced > 0 ? '昵称已更新，归属信息已同步' : '昵称已更新')
+          } else {
+            // 云端还没有当前用户的记录（全新设备未绑定过），仅更新本地
+            showToast('昵称已更新')
+          }
+        } catch (err) {
+          console.error('更新昵称到云端失败', err)
+          showToast('昵称已更新，部分记录同步失败')
         }
       }
     })

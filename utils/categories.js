@@ -8,7 +8,7 @@ const CATEGORIES = [
 ]
 
 const getCategoryById = (id) => {
-  return CATEGORIES.find(c => c.id === id) || CATEGORIES[4]
+  return CATEGORIES.find(c => c.id === id) || CATEGORIES.find(c => c.id === 'other')
 }
 
 module.exports = { CATEGORIES, getCategoryById }

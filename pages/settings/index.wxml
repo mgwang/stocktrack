@@ -12,16 +12,20 @@
       </view>
       <view class="user-info">
         <view class="user-name-row">
-          <text class="user-name" wx:if="{{userInfo}}">{{userInfo.nickName || '微信用户'}}</text>
+          <text class="user-name" wx:if="{{userInfo && userInfo.nickName}}">{{userInfo.nickName}}</text>
+          <text class="user-name" wx:elif="{{bound}}">微信用户</text>
           <text class="user-name" wx:else>未绑定</text>
-          <image wx:if="{{userInfo && bound}}" class="edit-icon" src="/images/icons/edit.png" mode="aspectFit" bindtap="onEditNickname" />
+          <image class="edit-icon" src="/images/icons/edit.png" mode="aspectFit" bindtap="onEditNickname" />
         </view>
+      </view>
+      <view class="user-action bind-btn" wx:if="{{!bound}}" bindtap="onShowBindSheet">
+        <text class="bind-btn-text">绑定微信</text>
       </view>
       <view class="user-action" wx:if="{{bound}}" bindtap="onUnbind">
         <text class="logout-text">解除绑定</text>
       </view>
     </view>
-    <view class="bind-hint" wx:if="{{!bound}}">获取微信头像和昵称</view>
+    <view class="bind-hint" wx:if="{{!bound}}">获取微信头像和昵称，选择你的登录身份</view>
 
     <view class="divider"></view>
 
@@ -117,11 +121,14 @@
       <text class="bind-sheet-title">绑定微信</text>
     </view>
     <view class="bind-sheet-content">
-      <image class="bind-avatar" wx:if="{{tempAvatarUrl}}" src="{{tempAvatarUrl}}" mode="aspectFill" />
-      <view class="bind-avatar-default" wx:else>
-        <text class="avatar-text">?</text>
-      </view>
-      <input class="bind-nickname-input" type="nickname" placeholder="输入昵称" value="{{tempNickName}}" bindinput="onTempNicknameInput" />
+      <button class="bind-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+        <image class="bind-avatar" wx:if="{{tempAvatarUrl}}" src="{{tempAvatarUrl}}" mode="aspectFill" />
+        <view class="bind-avatar-default" wx:else>
+          <text class="avatar-text">{{tempNickName ? tempNickName[0] : '微'}}</text>
+        </view>
+      </button>
+      <text class="bind-avatar-hint">{{tempAvatarUrl ? '点击头像可更换' : '点击选择微信头像'}}</text>
+      <input class="bind-nickname-input" type="nickname" placeholder="点击输入微信昵称" value="{{tempNickName}}" bindinput="onTempNicknameInput" />
     </view>
     <view class="bind-sheet-actions">
       <view class="bind-sheet-btn cancel" bindtap="onCancelBind">取消</view>

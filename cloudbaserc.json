@@ -1,7 +1,18 @@
 {
-  "envId": "YOUR_CLOUD_ENV_ID",
+  "envId": "cloud-1",
   "functionRoot": "./cloudfunctions",
-  "functions": {},
+  "functions": {
+    "checkReminders": {
+      "name": "checkReminders",
+      "config": {
+        "envVariables": {},
+        "timeout": 5,
+        "memory": 256,
+        "runtime": "Nodejs16.13.2",
+        "installDependency": true
+      }
+    }
+  },
   "framework": {
     "name": "chuwupu",
     "plugins": {}

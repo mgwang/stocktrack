@@ -1,6 +1,7 @@
 # 微信小程序相关
 miniprogram_npm/
 package-lock.json
+project.private.config.json
 
 # 日志文件
 *.log
@@ -18,7 +19,6 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
-project.private.config.json
 
 # 云函数依赖（由微信开发者工具管理）
 node_modules/

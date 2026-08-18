@@ -1,4 +1,4 @@
-const { itemApi, userApi } = require('../../utils/db')
+const { itemApi, userApi, settingsApi } = require('../../utils/db')
 const { 
   formatDate, 
   calculateTotalQuantity, 
@@ -10,7 +10,7 @@ const {
   showModal, 
   sortItems
 } = require('../../utils/helpers')
-const { prepareBatchForCopy } = require('../../utils/itemForm')
+const { pickBatchForCopy } = require('../../utils/itemForm')
 const { buildFilterOptions, applyFilters, toggleFilterOption, updateFilterCount, clearFilter, toggleBatchMode, toggleSelect, selectAll } = require('../../utils/listHelper')
 
 Page({
@@ -59,6 +59,7 @@ Page({
   loadItems: async function () {
     try {
       let items = await itemApi.getAll()
+      console.log('[loadItems] getAll 返回', items.length, '条')
       
       this.setData({ filterOptions: buildFilterOptions(this, items) })
       
@@ -187,8 +188,8 @@ Page({
       return
     }
     try {
-      const res = await wx.cloud.database().collection('users').get()
-      const names = res.data.map(u => u.nickName)
+      const users = await userApi.getAll()
+      const names = users.map(u => u.nickName)
       wx.showActionSheet({
         itemList: ['归属人', '标签', '备注'],
         success: (sheetRes) => {
@@ -198,11 +199,13 @@ Page({
             wx.showActionSheet({
               itemList: names,
               success: async (nameRes) => {
-                const newName = names[nameRes.tapIndex]
+                const idx = nameRes.tapIndex
+                const newName = names[idx]
+                const newOwnerId = users[idx] ? (users[idx].openid || users[idx]._id) : ''
                 const confirmed = await showModal('批量修改归属', `确定将选中的 ${this.data.selectedIds.length} 件物品归属改为"${newName}"吗？`)
                 if (!confirmed) return
                 for (const id of this.data.selectedIds) {
-                  await itemApi.update(id, { owner_name: newName })
+                  await itemApi.update(id, { owner_name: newName, owner_id: newOwnerId })
                 }
                 showToast(`已更新 ${this.data.selectedIds.length} 件物品归属`)
                 this.setData({ batchMode: false, selectedIds: [] })
@@ -372,8 +375,18 @@ Page({
       updatedBatches[targetServerIndex] = { ...updatedBatches[targetServerIndex], quantity: newQuantity }
       const remainingTotal = updatedBatches.reduce((sum, b) => sum + (parseInt(b.quantity) || 0), 0)
       if (remainingTotal === 0) {
-        await itemApi.archive(id)
-        showToast('数量为0，物品已移至归档')
+        // 尊重设置：autoArchiveEmpty 关闭时不自动归档（默认开启）
+        let autoArchiveEmpty = true
+        try {
+          const settings = await settingsApi.get()
+          if (settings && settings.autoArchiveEmpty === false) autoArchiveEmpty = false
+        } catch (err) { /* 设置读取失败时按默认开启处理 */ }
+        if (autoArchiveEmpty) {
+          await itemApi.archive(id)
+          showToast('数量为0，物品已移至归档')
+        } else {
+          showToast('数量已为0')
+        }
         this.loadItems()
         return
       }
@@ -398,7 +411,7 @@ Page({
       if (!item) { showToast('物品不存在'); return }
       const copyItem = {
         ...item,
-        batches: (item.batches || []).map(prepareBatchForCopy)
+        batches: pickBatchForCopy(item.batches)
       }
       const copyKey = `item_copy_${id}_${Date.now()}`
       try { wx.setStorageSync(copyKey, copyItem) } catch (err) {}

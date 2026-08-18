@@ -1,4 +1,4 @@
-const { itemApi, archiveApi } = require('../../utils/db')
+const { itemApi, archiveApi, userApi } = require('../../utils/db')
 const { 
   calculateRemainingPercentage, 
   getBatchExpiryStatus, 
@@ -33,6 +33,7 @@ Page({
     validityUnit: '天',
     today: getTodayStr(),
     userOptions: [],
+    userIds: [],
     userIndex: -1
   },
 
@@ -45,9 +46,10 @@ Page({
 
   loadMembers: async function () {
     try {
-      const res = await wx.cloud.database().collection('users').get()
-      const userOptions = res.data.map(u => u.nickName)
-      this.setData({ userOptions })
+      const users = await userApi.getAll()
+      const userOptions = users.map(u => u.nickName)
+      const userIds = users.map(u => u.openid || u._id)
+      this.setData({ userOptions, userIds })
     } catch (e) {
       console.error('加载成员列表失败', e)
     }
@@ -74,6 +76,10 @@ Page({
       const batch = form.batches[0] || {}
       const unit = batch.validMonths ? '月' : '天'
       
+      const userIndex = form.ownerId
+        ? this.data.userIds.indexOf(form.ownerId)
+        : (form.user ? this.data.userOptions.indexOf(form.user) : -1)
+
       this.setData({
         item,
         form,
@@ -82,7 +88,7 @@ Page({
         totalValue,
         batchStats,
         validityUnit: unit,
-        userIndex: form.user ? this.data.userOptions.indexOf(form.user) : -1
+        userIndex
       })
     } catch (e) {
       console.error('加载物品失败', e)
@@ -111,12 +117,13 @@ Page({
     const index = e.detail.value
     this.setData({
       userIndex: index,
-      'form.user': this.data.userOptions[index] || ''
+      'form.user': this.data.userOptions[index] || '',
+      'form.ownerId': this.data.userIds[index] || ''
     })
   },
 
   onClearUser: function () {
-    this.setData({ userIndex: -1, 'form.user': '' })
+    this.setData({ userIndex: -1, 'form.user': '', 'form.ownerId': '' })
   },
 
   onBatchInput: function (e) {

@@ -1,7 +1,14 @@
 {
   "description": "储物簿 - 家庭物品库存管理小程序",
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      { "type": "folder", "value": ".mimocode" },
+      { "type": "folder", "value": "docs" },
+      { "type": "file", "value": "README.md" },
+      { "type": "file", "value": "cloudbaserc.json" },
+      { "type": "file", "value": "database.config.json" },
+      { "type": "file", "value": "package.json" }
+    ],
     "include": []
   },
   "setting": {

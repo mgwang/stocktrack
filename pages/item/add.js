@@ -1,4 +1,4 @@
-const { itemApi, archiveApi } = require('../../utils/db')
+const { itemApi, archiveApi, userApi } = require('../../utils/db')
 const { showToast } = require('../../utils/helpers')
 const {
   CATEGORIES,
@@ -25,6 +25,7 @@ Page({
     validityUnit: '天',
     today: getTodayStr(),
     userOptions: [],
+    userIds: [],
     userIndex: -1
   },
 
@@ -35,9 +36,11 @@ Page({
 
   loadMembers: async function () {
     try {
-      const res = await wx.cloud.database().collection('users').get()
-      const userOptions = res.data.map(u => u.nickName)
-      this.setData({ userOptions })
+      const users = await userApi.getAll()
+      const userOptions = users.map(u => u.nickName)
+      // owner_id 规则：登录用户用 openid，手动添加的成员用 _id
+      const userIds = users.map(u => u.openid || u._id)
+      this.setData({ userOptions, userIds })
     } catch (e) {
       console.error('加载成员列表失败', e)
     }
@@ -58,10 +61,15 @@ Page({
       if (copyItem._archiveId) this.setData({ copyArchiveId: copyItem._archiveId })
       this.loadCopyData(copyItem)
     } else {
+      // 新增物品时默认归属当前登录用户
       const userInfo = wx.getStorageSync('userInfo')
       if (userInfo && userInfo.nickName) {
         const userIndex = this.data.userOptions.indexOf(userInfo.nickName)
-        this.setData({ 'form.user': userInfo.nickName, userIndex })
+        this.setData({
+          'form.user': userInfo.nickName,
+          'form.ownerId': userIndex >= 0 ? this.data.userIds[userIndex] : '',
+          userIndex
+        })
       }
     }
   },
@@ -70,6 +78,11 @@ Page({
     const form = itemToForm(item)
     const categoryIndex = CATEGORIES.findIndex(c => c.id === item.category)
 
+    // 复制时保留 owner_id，并在成员列表中匹配索引
+    const userIndex = form.ownerId
+      ? this.data.userIds.indexOf(form.ownerId)
+      : (form.user ? this.data.userOptions.indexOf(form.user) : -1)
+
     this.setData({
       'form.name': form.name,
       'form.category': form.category,
@@ -77,10 +90,11 @@ Page({
       'form.price': form.price,
       'form.location': form.location,
       'form.user': form.user,
+      'form.ownerId': form.ownerId,
       'form.tagsStr': form.tagsStr,
       'form.remark': form.remark,
       categoryIndex: categoryIndex >= 0 ? categoryIndex : -1,
-      userIndex: form.user ? this.data.userOptions.indexOf(form.user) : -1
+      userIndex: userIndex >= 0 ? userIndex : -1
     })
 
     if (form.batches && form.batches.length > 0) {
@@ -115,12 +129,13 @@ Page({
     const index = e.detail.value
     this.setData({
       userIndex: index,
-      'form.user': this.data.userOptions[index] || ''
+      'form.user': this.data.userOptions[index] || '',
+      'form.ownerId': this.data.userIds[index] || ''
     })
   },
 
   onClearUser: function () {
-    this.setData({ userIndex: -1, 'form.user': '' })
+    this.setData({ userIndex: -1, 'form.user': '', 'form.ownerId': '' })
   },
 
   onBatchInput: function (e) {
